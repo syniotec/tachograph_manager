@@ -79,28 +79,39 @@ Confirmed by parsing the two real fixtures this session. Treat as ground truth.
 
 - File size of fixtures: 110,766 bytes each. The 0817 file is a re-download of the same VU 45 min
   later → the **duplicate scenario** for testing the warning banner.
-- **Speed data:** main ring-buffer section of **64-byte minute blocks**, each:
-  `[4-byte big-endian Unix timestamp][60 × 1-byte km/h]`.
-  - Confirmed run: **1,440 contiguous blocks** starting at byte offset **16,221**, spanning
-    `2026-05-21 07:56:00` → `2026-05-28 07:28:00` (UTC). Whole-minute aligned, 60s apart.
-  - A second smaller section exists (per research: ~30KB). Detect sections by scanning for the
-    64-byte/60s cadence rather than hardcoding offsets — header skips (33 / 28 bytes) vary and
-    whole-day boundary markers (`23:59:59`) interleave. The robust detector: walk candidate offsets,
-    keep runs where each +64 step yields a valid 2025–2026 BE timestamp; runs ≥ ~20 blocks are real.
-  - Speed bytes are km/h (0–~250). Highway cruise reads ~80–88 in the fixtures.
+- **Speed data:** a **ring buffer of separate driving episodes** built from **64-byte minute blocks**,
+  each: `[4-byte big-endian Unix timestamp][60 × 1-byte km/h]` (1 Hz).
+  - **Corrected from empirical parsing (supersedes the earlier "1,440 contiguous block" claim):**
+    the data is **~44 episodes**, NOT one contiguous run. An episode is a maximal run of consecutive
+    `+64`-byte / `+60s` blocks. Totals: **0732 = 1,261 blocks**, **0817 = 1,255 blocks**, scattered
+    across byte offsets **16,221 → ~107,000**. Offset 16,221 is only the *first* episode (0732: 59
+    blocks, 0817: 15 blocks). Bytes `[0, 16,221)` are identity/header only; there is **no separate
+    ~30KB section**. Episode sample counts range **10–152 blocks**.
+  - Detect episodes by the cadence, never by hardcoded offsets: walk candidate offsets and keep maximal
+    runs where each `+64` step yields a valid in-window (2025–2027) BE timestamp exactly `+60s` after the
+    previous; runs `≥ 10` blocks are real (`MIN_EPISODE_BLOCKS`).
+  - Speed bytes are km/h; the observed domain is small (file max **91** km/h in both fixtures), not 0–250.
 - **Identity fields (regex on latin-1 decode), all confirmed present in fixtures:**
   - Driver card number `[A-Z]{2}[0-9]{14}` → fixture has `DF00031982670001`.
   - VU serials `DU…` / `DW…` 16-char → `DU00000920439300`, `DW00000778885003`.
   - VIN `[A-HJ-NPR-Z0-9]{17}` (must contain both letters and digits) → `WMA80JZZ5TM974079`.
   - Registration preceded by bytes `56 45 52 20` (`VER `) → `VER MH 54` at offset 451.
   - Driver name: latin-1, space-padded, preceded by `0x01` separator → "Gerd Walter".
-  - Company name + address separated by `0x01` → "M. Huhs Lohn- & Fuhrunternehmen GmbH".
-  - Manufacturer string present → "MAN Truck & Bus SE".
+  - Company name + address separated by `0x01` → "M. Huhs Lohn-& Fuhrunternehmen GmbH" +
+    "Grasdorfer Str. 8, 28870 Ottersberg" (note: file has no space after `Lohn-`).
+  - Manufacturer = the digit-free brand that repeats once per vehicle record → "MAN Truck & Bus SE".
+    (The single-occurrence "Continental Automotive Technologies" is the tachograph/VU device maker,
+    not the vehicle OEM — pick by frequency, not by longest run.)
 - **Deadline clock basis:** `last_activity_at` = the latest valid block timestamp found in the file
-  (in fixture: `2026-05-28 07:28:00`). This drives the deadline engine — NOT `uploaded_at`.
+  (the MAX block ts, NOT `uploaded_at`). It is **fixture-specific** — the earlier blanket assertion was
+  wrong: 0732 → `2026-05-28 07:28:00Z`, 0817 → `2026-05-28 08:06:00Z`. (`coverage_start` = MIN block ts:
+  0732 → `2026-05-21 07:56:00Z`, 0817 → `2026-05-21 08:40:00Z`.) Genuine ring buffer: 0732 retains
+  day-1 08:00 but not day-7 08:06; 0817 is the reverse — the later download overwrote the oldest minutes.
 
-Parser acceptance test: feed both fixtures, assert the IDs above, assert 1,440-block run found,
-assert `last_activity_at == 2026-05-28T07:28:00Z`, assert second upload flagged as probable duplicate.
+Parser acceptance test: feed both fixtures, assert the IDs above, assert **≥40 episodes** with total
+blocks in range (0732 ∈ [1240, 1280], 0817 ∈ [1235, 1275]), assert per-fixture `last_activity_at`
+(0732 = `2026-05-28T07:28:00Z`, 0817 = `2026-05-28T08:06:00Z`, and `0817 > 0732`), and assert the
+second upload flagged as a probable duplicate of the first.
 
 ---
 
@@ -125,8 +136,8 @@ assert `last_activity_at == 2026-05-28T07:28:00Z`, assert second upload flagged 
 - **1.3** `lib/ddd/types.ts` — Zod schemas for ParsedTachoFile (identity + sessions + last_activity_at).
 - **1.4** `lib/ddd/sections.ts` — the cadence-based speed-section detector (validated spec above).
 - **1.5** `lib/ddd/identity.ts` — regex extractors for card#, VU serial, VIN, registration, names, company.
-- **1.6** `lib/ddd/parse.ts` — top-level `parseDdd(buffer): ParsedTachoFile`. Returns sessions
-  (contiguous blocks split on >gap), per-session speed arrays, and `last_activity_at`.
+- **1.6** `lib/ddd/parse.ts` — top-level `parseDdd(buffer): ParsedTachoFile`. Returns episodes
+  (maximal `+60s`/`+64-byte` runs ≥ `MIN_EPISODE_BLOCKS`), per-episode speed arrays, and `last_activity_at`.
 - **1.7** **Parser test** (`lib/ddd/parse.test.ts`) using both fixtures — assertions per acceptance test above.
 - **1.8** Duplicate heuristic: same VU serial + overlapping activity window → `isProbableDuplicate`.
 
@@ -232,7 +243,8 @@ Phase 1.
 > color/type tokens and component definitions, and invoke the UI/UX Pro Max skill for all design work.
 > Start with Phase 0 (project setup) and Phase 1 (data model + .ddd parser). For Phase 1, implement the
 > validated .ddd spec in BUILD_PLAN.md and use the two uploaded .ddd files as parser test fixtures —
-> the parser test must assert the documented IDs, the 1,440-block run, and last_activity_at =
-> 2026-05-28T07:28:00Z. Do not start UI screens until the data model and parser pass their tests.
+> the parser test must assert the documented IDs, the ring-buffer episode structure (~44 episodes, NOT a
+> 1,440-block run), and per-fixture last_activity_at (0732 = 2026-05-28T07:28:00Z, 0817 =
+> 2026-05-28T08:06:00Z). Do not start UI screens until the data model and parser pass their tests.
 > Work in atomic commits, one task per commit. Show me the Prisma schema and the DrivingSession shape
 > for approval before running the first migration.
