@@ -1,0 +1,52 @@
+import { Bell, LayoutGrid, Plus } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { Button } from "@/components/ui/button";
+import { Breadcrumb, type Crumb } from "./Breadcrumb";
+
+interface AppHeaderProps {
+  title: string;
+  breadcrumb?: Crumb[];
+  /** Display initials for the account avatar, e.g. "M.M." */
+  initials?: string;
+}
+
+export async function AppHeader({ title, breadcrumb, initials = "M.M." }: AppHeaderProps) {
+  const t = await getTranslations();
+
+  return (
+    <header className="relative flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
+        <h1 className="truncate text-base font-semibold text-foreground">{title}</h1>
+      </div>
+
+      {/* Faint SAM wordmark, ghosted center. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-lg font-bold tracking-tight text-foreground/5"
+      >
+        {t("app.wordmark")}
+      </span>
+
+      <div className="flex items-center gap-2">
+        <Button className="rounded-full" size="sm">
+          <Plus className="size-4" strokeWidth={2.5} />
+          {t("common.create")}
+        </Button>
+        <Button variant="ghost" size="icon" aria-label="Benachrichtigungen">
+          <Bell className="size-4.5" strokeWidth={2} />
+        </Button>
+        <Button variant="ghost" size="icon" aria-label="Menü">
+          <LayoutGrid className="size-4.5" strokeWidth={2} />
+        </Button>
+        <button
+          type="button"
+          aria-label="Konto"
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-2xs font-semibold text-white"
+        >
+          {initials}
+        </button>
+      </div>
+    </header>
+  );
+}
