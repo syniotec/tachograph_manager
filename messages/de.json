@@ -1,0 +1,27 @@
+{
+  "app": {
+    "name": "Tachograph Manager",
+    "wordmark": "SAM"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "deadlines": "Fristen",
+    "upload": "Upload",
+    "sessions": "Geschwindigkeit & Aktivität",
+    "violations": "Verstöße",
+    "drivers": "Fahrer",
+    "vehicles": "Fahrzeuge"
+  },
+  "common": {
+    "create": "Erstellen",
+    "count": "Anzahl",
+    "export": "Exportieren",
+    "search": "Suche"
+  },
+  "status": {
+    "ok": "OK",
+    "warning": "Warnung",
+    "overdue": "Überfällig",
+    "incomplete": "Unvollständig"
+  }
+}

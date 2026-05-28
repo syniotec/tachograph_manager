@@ -1,0 +1,10 @@
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - esbuild
+  - "@swc/core"
+  - "@parcel/watcher"
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver
