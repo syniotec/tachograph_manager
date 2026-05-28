@@ -1,0 +1,214 @@
+// SAM Tachograph Manager — data model.
+// DrivingSession is the immutable spine: every screen reads sessions + computed
+// deadlines, never raw .ddd files at render time. company_id is non-nullable on
+// every table (multi-tenant; pilot = company id 1).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  FLEET_MANAGER
+  DISPATCHER
+}
+
+enum ParseStatus {
+  OK
+  PARTIAL
+  ERROR
+  DUPLICATE
+}
+
+enum DeadlineType {
+  DRIVER_CARD_DOWNLOAD // 28 days (56 for Gen2 — intervalDays makes this configurable)
+  VEHICLE_MASS_STORAGE // 90 days
+  CALIBRATION_57B // 2 years from a MANUAL date; INCOMPLETE if null
+}
+
+enum DeadlineStatus {
+  OK
+  WARNING
+  OVERDUE
+  INCOMPLETE // amber: missing basis (no §57b date, unlinked stub, no uploads yet)
+}
+
+enum ViolationSeverity {
+  MINOR // MI
+  SERIOUS // SI
+  VERY_SERIOUS // VSI
+  MOST_SERIOUS // MSI
+}
+
+model Company {
+  id         Int               @id @default(autoincrement())
+  name       String
+  address    String?
+  createdAt  DateTime          @default(now())
+  users      User[]
+  drivers    Driver[]
+  vehicles   Vehicle[]
+  tachoFiles TachoFile[]
+  sessions   DrivingSession[]
+  deadlines  DeadlineTracker[]
+  violations Violation[]
+}
+
+model User {
+  id        String   @id // == Supabase auth.users.id
+  companyId Int
+  email     String   @unique
+  name      String?
+  role      Role     @default(DISPATCHER)
+  createdAt DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId])
+}
+
+model Driver {
+  id         String   @id @default(uuid())
+  companyId  Int
+  cardNumber String? // [A-Z]{2}[0-9]{14}; null for fully-manual entries
+  firstName  String?
+  lastName   String?
+  isStub     Boolean  @default(false) // auto-created from an unlinked card read
+  createdAt  DateTime @default(now())
+
+  company    Company           @relation(fields: [companyId], references: [id])
+  sessions   DrivingSession[]
+  deadlines  DeadlineTracker[]
+  violations Violation[]
+
+  @@unique([companyId, cardNumber])
+  @@index([companyId])
+  @@index([companyId, isStub])
+}
+
+model Vehicle {
+  id                 String    @id @default(uuid())
+  companyId          Int
+  vuSerial           String? // D[UW][0-9]{14}
+  vin                String? // 17 chars
+  registration       String? // e.g. "MH 54"
+  manufacturer       String? // e.g. "MAN Truck & Bus SE"
+  calibrationDate57b DateTime? // MANUAL input; null -> INCOMPLETE deadline
+  createdAt          DateTime  @default(now())
+
+  company    Company           @relation(fields: [companyId], references: [id])
+  sessions   DrivingSession[]
+  deadlines  DeadlineTracker[]
+  violations Violation[]
+
+  @@unique([companyId, vuSerial])
+  @@index([companyId])
+  @@index([companyId, registration])
+}
+
+model TachoFile {
+  id                  String      @id @default(uuid())
+  companyId           Int
+  storagePath         String // tacho-files/<uuid>.ddd in Supabase Storage
+  originalName        String
+  fileSize            Int
+  uploadedAt          DateTime    @default(now())
+  uploadedById        String?
+  parseStatus         ParseStatus @default(OK)
+  parseError          String?
+  // Deadline clock basis comes from inside the file, never uploadedAt:
+  lastActivityAt      DateTime? // MAX block ts found in this file
+  coverageStart       DateTime? // MIN block ts (drives the data-range caveat banner)
+  episodeCount        Int?
+  totalSampleMinutes  Int?
+  isProbableDuplicate Boolean     @default(false)
+  // Denormalized for fast duplicate lookups without parsing:
+  vuSerial            String?
+  cardNumber          String?
+
+  company  Company          @relation(fields: [companyId], references: [id])
+  sessions DrivingSession[]
+
+  @@index([companyId])
+  @@index([companyId, vuSerial, lastActivityAt]) // duplicate heuristic
+  @@index([companyId, uploadedAt])
+}
+
+model DrivingSession {
+  id          String  @id @default(uuid())
+  companyId   Int
+  tachoFileId String
+  vehicleId   String?
+  driverId    String?
+
+  // --- episode time spine ---
+  startedAt   DateTime // first block ts
+  endedAt     DateTime // last block ts + 59s
+  durationSec Int // sampleCount * 60
+  sampleCount Int // number of 1-minute blocks in the episode
+
+  // --- denormalized so lists / summaries never load the speed blob ---
+  maxSpeedKmh  Int
+  avgSpeedKmh  Float
+  hasOverspeed Boolean @default(false)
+
+  // --- speed payload: 1 byte per km/h sample at 1 Hz (length == sampleCount*60) ---
+  speedData Bytes
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  tachoFile TachoFile @relation(fields: [tachoFileId], references: [id], onDelete: Cascade)
+  vehicle   Vehicle?  @relation(fields: [vehicleId], references: [id])
+  driver    Driver?   @relation(fields: [driverId], references: [id])
+
+  @@index([companyId, startedAt])
+  @@index([companyId, vehicleId, startedAt])
+  @@index([companyId, driverId, startedAt])
+  @@index([tachoFileId])
+}
+
+model DeadlineTracker {
+  id              String         @id @default(uuid())
+  companyId       Int
+  type            DeadlineType
+  vehicleId       String?
+  driverId        String?
+  lastCompletedAt DateTime? // basis: file last_activity_at OR calibrationDate57b
+  intervalDays    Int // 28 / 90 / 730 (56 for Gen2)
+  nextDueAt       DateTime?
+  status          DeadlineStatus @default(INCOMPLETE)
+  updatedAt       DateTime       @updatedAt
+
+  company Company  @relation(fields: [companyId], references: [id])
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id])
+  driver  Driver?  @relation(fields: [driverId], references: [id])
+
+  // NB: nullable vehicleId/driverId mean a DB unique can't enforce idempotency
+  // (Postgres treats NULLs as distinct); the recompute logic upserts via findFirst.
+  @@index([companyId, status, nextDueAt])
+  @@index([companyId, type, vehicleId, driverId])
+}
+
+model Violation {
+  id          String            @id @default(uuid())
+  companyId   Int
+  driverId    String?
+  vehicleId   String?
+  sessionId   String?
+  occurredAt  DateTime
+  code        String // EU 561 article reference
+  description String
+  severity    ViolationSeverity
+  isMock      Boolean           @default(true) // all v1 rows are mocked
+
+  company Company  @relation(fields: [companyId], references: [id])
+  driver  Driver?  @relation(fields: [driverId], references: [id])
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id])
+
+  @@index([companyId, occurredAt])
+  @@index([companyId, severity])
+}
