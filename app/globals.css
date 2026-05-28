@@ -4,12 +4,40 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+  SAM design tokens — pulled live from the Figma design-system library
+  (file uNTCaDLpRs00HJFMOWXxP6, colors node 8-2; type node 4240-258).
+  Light-only utility UI: white surfaces, hairline borders, near-black ink,
+  one hot construction-red accent. The status palette feeds StatusChip.
+*/
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+
+  /* 10px rung the SAM scale adds below Tailwind's 12/14/16/18 defaults. */
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 0.875rem;
+
+  /* Raw brand + status tokens → utilities like bg-brand, text-status-overdue. */
+  --color-brand: var(--sam-red);
+  --color-brand-dark: var(--sam-red-dark);
+  --color-ink: var(--sam-ink);
+  --color-jet: var(--sam-jet);
+  --color-silver: var(--sam-silver);
+  /* Status spine: distinct Figma tokens for each meaning. */
+  --color-status-incomplete: var(--sam-amber); /* amber: missing basis */
+  --color-status-pending: var(--sam-pending); /* honey: in-progress */
+  --color-status-ok: var(--sam-success);
+  --color-status-overdue: var(--sam-error);
+  --color-status-neutral: var(--sam-disabled); /* grey-hollow: upcoming */
+  --color-info: var(--sam-blue);
+  --color-misty: var(--sam-misty);
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,72 +77,60 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  /* Figma color tokens (node 8-2), verbatim. */
+  --sam-red: #ff1900; /* Primary / Candy Apple */
+  --sam-red-dark: #411817; /* Dark Sienna */
+  --sam-ink: #151515; /* Black / Eerie Black */
+  --sam-jet: #343434; /* Secondary / Jet */
+  --sam-silver: #a7b0b3; /* Secondary / Silver Chalince */
+  --sam-amber: #fe7d00; /* Amber */
+  --sam-pending: #ffb30f; /* Pending / Honey */
+  --sam-success: #71c562; /* Success / Mantis */
+  --sam-error: #ec0808; /* Error / Vermilion */
+  --sam-disabled: #b9b9b9; /* Disabled / Gray X */
+  --sam-blue: #459af7; /* Secondary / Dodger Blue */
+  --sam-misty: #ffe7e5; /* Light / Misty Rose */
+  --sam-snow: #fffcfc; /* Light / Snow */
+  --sam-smoke: #fbfbfb; /* Light / Smoke */
+  --sam-cultured: #f1f1f1; /* Grey / Cultured */
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --radius: 0.625rem;
+
+  --background: #ffffff;
+  --foreground: var(--sam-ink);
+  --card: #ffffff;
+  --card-foreground: var(--sam-ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--sam-ink);
+  --primary: var(--sam-red);
+  --primary-foreground: #ffffff;
+  --secondary: var(--sam-cultured);
+  --secondary-foreground: var(--sam-ink);
+  --muted: var(--sam-smoke);
+  --muted-foreground: #767676;
+  --accent: var(--sam-misty);
+  --accent-foreground: var(--sam-ink);
+  --destructive: var(--sam-error);
+  --border: #e6e6e6; /* hairline */
+  --input: #e6e6e6;
+  --ring: var(--sam-red);
+
+  /* Dashboard charts: red / amber / success / blue / jet. */
+  --chart-1: var(--sam-red);
+  --chart-2: var(--sam-amber);
+  --chart-3: var(--sam-success);
+  --chart-4: var(--sam-blue);
+  --chart-5: var(--sam-jet);
+
+  /* Left icon rail: near-black with a red active square. */
+  --sidebar: var(--sam-ink);
+  --sidebar-foreground: var(--sam-silver);
+  --sidebar-primary: var(--sam-red);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--sam-jet);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2a2a2a;
+  --sidebar-ring: var(--sam-red);
 }
 
 @layer base {
@@ -122,9 +138,16 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans text-sm;
   }
   html {
     @apply font-sans;
+  }
+  /* Numbers (odometer, days, km/h, time) align in columns everywhere. */
+  th,
+  td,
+  time,
+  .tnum {
+    font-variant-numeric: tabular-nums;
   }
 }
