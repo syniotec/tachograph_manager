@@ -21,10 +21,12 @@ export interface SessionListItem {
 
 export async function listSessions(
   companyId: number,
+  limit?: number,
 ): Promise<SessionListItem[]> {
   return prisma.drivingSession.findMany({
     where: { companyId },
     orderBy: { startedAt: "desc" },
+    take: limit,
     select: {
       id: true,
       startedAt: true,
