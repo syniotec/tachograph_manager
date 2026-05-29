@@ -1,7 +1,9 @@
+import { Download } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { StatusChip, deadlineStatusToVariant } from "@/components/domain/StatusChip";
 import { AppHeader } from "@/components/shell/AppHeader";
+import { buttonVariants } from "@/components/ui/button";
 import { getSessionCompanyId } from "@/lib/auth/session";
 import { DEADLINE_STATUS_LABEL, DEADLINE_TYPE_LABEL } from "@/lib/deadlines/labels";
 import { type DeadlineRow, listDeadlines } from "@/lib/deadlines/queries";
@@ -68,10 +70,20 @@ export default async function DeadlinesPage() {
             , um die Fristen-Uhren zu starten.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border bg-background">
-            <div
-              className={`${ROW} h-9 min-w-[56rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
-            >
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-end">
+              <a
+                href="/deadlines/export"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <Download className="size-3.5" strokeWidth={2} />
+                CSV-Export
+              </a>
+            </div>
+            <div className="overflow-x-auto rounded-lg border border-border bg-background">
+              <div
+                className={`${ROW} h-9 min-w-[56rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
+              >
               <span>Typ</span>
               <span>Bezug</span>
               <span>Basis</span>
@@ -96,6 +108,7 @@ export default async function DeadlinesPage() {
                 </li>
               ))}
             </ul>
+            </div>
           </div>
         )}
       </main>
