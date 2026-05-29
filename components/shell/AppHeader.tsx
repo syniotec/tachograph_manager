@@ -14,26 +14,32 @@ export async function AppHeader({ title, breadcrumb, initials = "M.M." }: AppHea
   const t = await getTranslations();
 
   return (
-    <header className="relative flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+    <header className="relative flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-4">
       <div className="flex min-w-0 flex-col gap-0.5">
         {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
         <h1 className="truncate text-base font-semibold text-foreground">{title}</h1>
       </div>
 
-      {/* Faint SAM wordmark, ghosted center. */}
+      {/* Faint SAM wordmark, ghosted center. Hidden on small screens where it
+          would collide with the title and the action buttons. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-lg font-bold tracking-tight text-foreground/5"
+        className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 text-lg font-bold tracking-tight text-foreground/5 sm:block"
       >
         {t("app.wordmark")}
       </span>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <Button className="rounded-full" size="sm">
           <Plus className="size-4" strokeWidth={2.5} />
-          {t("common.create")}
+          <span className="hidden sm:inline">{t("common.create")}</span>
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Benachrichtigungen">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Benachrichtigungen"
+          className="hidden sm:inline-flex"
+        >
           <Bell className="size-4.5" strokeWidth={2} />
         </Button>
         <Button variant="ghost" size="icon" aria-label="Menü">

@@ -101,7 +101,7 @@ export default async function DashboardPage() {
   return (
     <>
       <AppHeader title={t("dashboard")} />
-      <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-6">
+      <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <div className="mx-auto flex max-w-5xl flex-col gap-4">
           {/* Compliance tiles */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

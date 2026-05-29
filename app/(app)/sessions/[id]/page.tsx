@@ -57,7 +57,7 @@ export default async function SessionDetailPage({
         title={title}
         breadcrumb={[{ label: t("sessions") }, { label: title }]}
       />
-      <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-6">
+      <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <div className="mx-auto flex max-w-5xl flex-col gap-4">
           <Link
             href="/sessions"

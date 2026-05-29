@@ -8,7 +8,7 @@ export default async function UploadPage() {
   return (
     <>
       <AppHeader title={t("upload")} />
-      <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-6">
+      <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <UploadForm />
       </main>
     </>
