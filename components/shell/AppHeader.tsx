@@ -1,7 +1,9 @@
 import { Bell, LayoutGrid, Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
+import { getSessionRole } from "@/lib/auth/session";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
+import { MobileNav } from "./MobileNav";
 
 interface AppHeaderProps {
   title: string;
@@ -11,13 +13,16 @@ interface AppHeaderProps {
 }
 
 export async function AppHeader({ title, breadcrumb, initials = "M.M." }: AppHeaderProps) {
-  const t = await getTranslations();
+  const [t, role] = await Promise.all([getTranslations(), getSessionRole()]);
 
   return (
     <header className="relative flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-4">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
-        <h1 className="truncate text-base font-semibold text-foreground">{title}</h1>
+      <div className="flex min-w-0 items-center gap-2">
+        <MobileNav role={role} />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
+          <h1 className="truncate text-base font-semibold text-foreground">{title}</h1>
+        </div>
       </div>
 
       {/* Faint SAM wordmark, ghosted center. Hidden on small screens where it

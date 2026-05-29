@@ -16,7 +16,7 @@ export function AppRail({ role }: { role: Role }) {
   return (
     <nav
       aria-label="Hauptnavigation"
-      className="flex h-full w-16 shrink-0 flex-col items-center gap-1 bg-sidebar py-3"
+      className="hidden h-full w-16 shrink-0 flex-col items-center gap-1 bg-sidebar py-3 lg:flex"
     >
       <Link
         href="/dashboard"
