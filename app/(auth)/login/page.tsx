@@ -5,7 +5,7 @@ export default async function LoginPage() {
   const t = await getTranslations("app");
 
   return (
-    <main className="grid min-h-full place-items-center bg-muted/30 p-6">
+    <main className="grid min-h-dvh place-items-center bg-muted/30 p-6">
       <div className="w-full max-w-sm rounded-xl border border-border bg-background p-8 shadow-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <span className="grid size-11 place-items-center rounded-lg bg-sidebar-primary text-lg font-bold text-sidebar-primary-foreground">
