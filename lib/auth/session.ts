@@ -7,3 +7,11 @@ export async function getSessionRole(): Promise<Role> {
   // TODO(auth): resolve from Supabase session + User.role.
   return "ADMIN";
 }
+
+// Seam for the current user's tenant. Every query scopes by this. Supabase auth
+// will resolve it from the signed-in User row; until then it's the pilot tenant
+// (company 1, seeded in prisma/seed.ts).
+export async function getSessionCompanyId(): Promise<number> {
+  // TODO(auth): resolve from Supabase session + User.companyId.
+  return 1;
+}
