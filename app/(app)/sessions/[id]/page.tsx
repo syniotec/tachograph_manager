@@ -107,11 +107,11 @@ export default async function SessionDetailPage({
 
           {/* Speed curve */}
           <div className="rounded-lg border border-border bg-background p-4">
-            <div className="mb-3 flex items-baseline justify-between">
-              <h2 className="text-sm font-semibold text-foreground">
+            <div className="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+              <h2 className="shrink-0 text-sm font-semibold text-foreground">
                 Geschwindigkeitsverlauf
               </h2>
-              <span className="text-2xs text-muted-foreground">
+              <span className="min-w-0 truncate text-2xs text-muted-foreground">
                 1 Messwert/Sekunde · Quelle: {s.source.originalName}
               </span>
             </div>
