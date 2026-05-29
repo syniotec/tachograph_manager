@@ -6,7 +6,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const role = await getSessionRole();
 
   return (
-    <div className="flex h-full min-h-0 flex-1">
+    <div className="flex h-dvh min-h-0">
       <AppRail role={role} />
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
     </div>
