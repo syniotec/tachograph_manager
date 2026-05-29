@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { recomputeDeadlines } from "@/lib/deadlines/recompute";
 import type { ParseStatusValue } from "@/lib/ddd/types";
 import { ingestTachoFile } from "@/lib/ingest/ingestTachoFile";
 
@@ -55,6 +56,10 @@ export async function uploadTachoFiles(
     });
   }
 
+  // Refresh the deadline clocks now that file last-activity dates may have moved.
+  await recomputeDeadlines(COMPANY_ID);
+
   revalidatePath("/upload");
+  revalidatePath("/deadlines");
   return { results };
 }

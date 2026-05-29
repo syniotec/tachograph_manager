@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { recomputeDeadlines } from "../lib/deadlines/recompute";
 import { ingestTachoFile } from "../lib/ingest/ingestTachoFile";
 import { prisma } from "../lib/db/prisma";
 
@@ -26,6 +27,13 @@ async function main() {
         `driver=${result.driverId ?? "—"} vehicle=${result.vehicleId ?? "—"}`,
     );
   }
+
+  const deadlines = await recomputeDeadlines(COMPANY_ID);
+  console.log(
+    `\nDeadlines recomputed: driverCard=${deadlines.driverCardDeadlines} ` +
+      `massStorage=${deadlines.vehicleMassStorageDeadlines} ` +
+      `§57b=${deadlines.calibration57bDeadlines}`,
+  );
 
   const [files, sessions, drivers, vehicles] = await Promise.all([
     prisma.tachoFile.count({ where: { companyId: COMPANY_ID } }),
