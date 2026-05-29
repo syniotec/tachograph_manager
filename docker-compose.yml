@@ -1,0 +1,48 @@
+# Local stack for running SAM without Supabase: Postgres + the Next.js app.
+# Supabase env stays at placeholder values, so the auth guard is inert and the
+# app renders as ADMIN (see lib/supabase/config.ts).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sam
+      POSTGRES_PASSWORD: sam
+      POSTGRES_DB: tacho
+    ports:
+      # Host 55432 avoids clashing with other local Postgres instances; the app
+      # container still reaches Postgres at db:5432 inside the compose network.
+      - "55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sam -d tacho"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    env_file:
+      - .env
+    environment:
+      # Inside the compose network, reach Postgres by service name (overrides
+      # the host-form URLs in .env, which target localhost:5432 for host tooling).
+      DATABASE_URL: postgresql://sam:sam@db:5432/tacho
+      DIRECT_URL: postgresql://sam:sam@db:5432/tacho
+      # File-watching over the bind mount can miss native fs events on macOS.
+      WATCHPACK_POLLING: "true"
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - app_node_modules:/app/node_modules
+      - app_next:/app/.next
+
+volumes:
+  pgdata:
+  app_node_modules:
+  app_next:
