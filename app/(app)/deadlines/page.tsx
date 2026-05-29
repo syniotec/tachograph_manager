@@ -60,7 +60,7 @@ export default async function DeadlinesPage() {
   return (
     <>
       <AppHeader title={t("deadlines")} />
-      <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-6">
+      <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         {deadlines.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Noch keine Fristen.{" "}
@@ -80,34 +80,71 @@ export default async function DeadlinesPage() {
                 CSV-Export
               </a>
             </div>
-            <div className="overflow-x-auto rounded-lg border border-border bg-background">
-              <div
-                className={`${ROW} h-9 min-w-[56rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
-              >
-              <span>Typ</span>
-              <span>Bezug</span>
-              <span>Basis</span>
-              <span>Fällig am</span>
-              <span className="text-right">Status</span>
-            </div>
-
-            <ul className="divide-y divide-border">
+            {/* Mobile / tablet: stacked cards (inline §57b form preserved) */}
+            <ul className="flex flex-col gap-2 lg:hidden">
               {deadlines.map((d) => (
-                <li key={d.id} className={`${ROW} h-12 min-w-[56rem] text-sm`}>
-                  <span className="font-medium">{DEADLINE_TYPE_LABEL[d.type]}</span>
-                  <SubjectCell d={d} />
-                  <BasisCell d={d} />
-                  <span className="tabular-nums text-muted-foreground">
-                    {d.nextDueAt ? formatDate(d.nextDueAt) : "—"}
-                  </span>
-                  <span className="flex justify-end">
+                <li
+                  key={d.id}
+                  className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="font-medium">{DEADLINE_TYPE_LABEL[d.type]}</span>
                     <StatusChip status={deadlineStatusToVariant(d.status)}>
                       {DEADLINE_STATUS_LABEL[d.status]}
                     </StatusChip>
-                  </span>
+                  </div>
+                  <div className="text-sm">
+                    <SubjectCell d={d} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-2xs tracking-wide text-muted-foreground uppercase">
+                        Basis
+                      </span>
+                      <BasisCell d={d} />
+                    </div>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-2xs tracking-wide text-muted-foreground uppercase">
+                        Fällig am
+                      </span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {d.nextDueAt ? formatDate(d.nextDueAt) : "—"}
+                      </span>
+                    </div>
+                  </div>
                 </li>
               ))}
             </ul>
+
+            {/* Desktop: dense table */}
+            <div className="hidden overflow-x-auto rounded-lg border border-border bg-background lg:block">
+              <div
+                className={`${ROW} h-9 min-w-[56rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
+              >
+                <span>Typ</span>
+                <span>Bezug</span>
+                <span>Basis</span>
+                <span>Fällig am</span>
+                <span className="text-right">Status</span>
+              </div>
+
+              <ul className="divide-y divide-border">
+                {deadlines.map((d) => (
+                  <li key={d.id} className={`${ROW} h-12 min-w-[56rem] text-sm`}>
+                    <span className="font-medium">{DEADLINE_TYPE_LABEL[d.type]}</span>
+                    <SubjectCell d={d} />
+                    <BasisCell d={d} />
+                    <span className="tabular-nums text-muted-foreground">
+                      {d.nextDueAt ? formatDate(d.nextDueAt) : "—"}
+                    </span>
+                    <span className="flex justify-end">
+                      <StatusChip status={deadlineStatusToVariant(d.status)}>
+                        {DEADLINE_STATUS_LABEL[d.status]}
+                      </StatusChip>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         )}
