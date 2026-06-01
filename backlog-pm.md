@@ -75,8 +75,50 @@ phones. Revisit if mobile usage data or user feedback suggests it.
 
 ---
 
+## 5. Upload history as a simple table
+
+**Status:** Open · **Priority:** Medium
+
+The upload flow currently shows per-file processing outcomes inline on the
+upload form, but there is no persistent history view. Surface previously
+uploaded `.ddd` files in a simple table so an operator can see what has been
+ingested over time.
+
+What's needed:
+- A table of `TachoFile` rows for the company (original name, size, uploaded at,
+  parse status, coverage range, duplicate flag, episode/sample counts).
+- Sensible defaults: most-recent first; clear status badges (OK / partial /
+  error / duplicate).
+- Fully translated (DE/EN), consistent with the rest of the app.
+
+---
+
+## 6. Speed & activity ("Velocity and activities") as a table view
+
+**Status:** Open · **Priority:** Medium
+
+Reframe the Sessions / Speed & activity screen as a dense table view modelled on
+the Figma "equipment database" design:
+https://www.figma.com/design/xheZRWGN3yzxb9oQ7kdEIC/SAM?node-id=15-6690&m=dev
+
+Key requirement: **no information should be lost.** Every piece of primary and
+secondary information currently available for a session should get its own
+column (e.g. date, vehicle, driver, period, duration, avg speed, max speed,
+overspeed status, sample count, source file, etc.).
+
+What's needed:
+- Pull the Figma node via the Figma MCP and translate the layout faithfully
+  (columns, density, header treatment, status chips).
+- Map each existing session field to a dedicated column; add secondary fields
+  that are currently only shown on the detail page.
+- Keep it responsive and translated (DE/EN); preserve the existing filters and
+  search.
+
+---
+
 ## Notes
 
 - This is a living document — add new items as they come up and move completed
   ones to a changelog or remove them.
-- Items 1–3 are the substantive product gaps; item 4 is an optional UX variation.
+- Items 1–3 are the substantive product gaps; item 4 is an optional UX variation;
+  items 5–6 are table-view enhancements (item 6 has a Figma reference to follow).

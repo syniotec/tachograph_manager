@@ -9,9 +9,19 @@ import type { CommandVehicle } from "@/lib/command/queries";
 import { navItemsForRole } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
+type GroupKey = "navigation" | "actions" | "vehicles";
+
+const GROUP_LABEL_KEY: Record<GroupKey, string> = {
+  navigation: "command.groupNavigation",
+  actions: "command.groupActions",
+  vehicles: "command.groupVehicles",
+};
+
+const GROUP_ORDER: GroupKey[] = ["navigation", "actions", "vehicles"];
+
 interface PaletteItem {
   id: string;
-  group: string;
+  group: GroupKey;
   icon: LucideIcon;
   label: string;
   hint?: string;
@@ -30,7 +40,7 @@ export function CommandPalette({
   role: Role;
 }) {
   const router = useRouter();
-  const t = useTranslations("nav");
+  const t = useTranslations();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -39,32 +49,32 @@ export function CommandPalette({
   const items = useMemo<PaletteItem[]>(() => {
     const nav: PaletteItem[] = navItemsForRole(role).map((item) => ({
       id: `nav-${item.key}`,
-      group: "Navigation",
+      group: "navigation",
       icon: item.icon,
-      label: t(item.key),
+      label: t(`nav.${item.key}`),
       href: item.href,
     }));
 
     const actions: PaletteItem[] = [
       {
         id: "action-upload",
-        group: "Aktionen",
+        group: "actions",
         icon: Upload,
-        label: "Tachograph-Datei hochladen",
+        label: t("command.uploadFile"),
         href: "/upload",
       },
       {
         id: "action-57b",
-        group: "Aktionen",
+        group: "actions",
         icon: Wrench,
-        label: "§57b-Prüfung erfassen",
+        label: t("command.record57b"),
         href: "/deadlines",
       },
     ];
 
     const fleet: PaletteItem[] = vehicles.map((v) => ({
       id: `vehicle-${v.id}`,
-      group: "Fahrzeuge",
+      group: "vehicles",
       icon: Truck,
       label: v.label,
       hint: v.driver ?? undefined,
@@ -118,9 +128,7 @@ export function CommandPalette({
 
   // Display groups in a fixed order, but keep a flat running index so keyboard
   // selection lines up with the rendered rows.
-  const groups = ["Navigation", "Aktionen", "Fahrzeuge"].filter((g) =>
-    filtered.some((i) => i.group === g),
-  );
+  const groups = GROUP_ORDER.filter((g) => filtered.some((i) => i.group === g));
   let runningIndex = -1;
 
   return (
@@ -133,7 +141,7 @@ export function CommandPalette({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Befehlspalette"
+        aria-label={t("command.ariaDialog")}
         className="w-full max-w-lg overflow-hidden rounded-xl border border-border bg-background shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
@@ -148,8 +156,8 @@ export function CommandPalette({
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Springe zu Seite, Fahrzeug oder Aktion…"
-            aria-label="Befehl oder Seite suchen"
+            placeholder={t("command.placeholder")}
+            aria-label={t("command.ariaSearch")}
             className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
           <kbd className="shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">
@@ -160,13 +168,13 @@ export function CommandPalette({
         <div className="max-h-80 overflow-auto py-1.5">
           {filtered.length === 0 ? (
             <p className="px-3.5 py-6 text-center text-sm text-muted-foreground">
-              Keine Treffer für „{query}“.
+              {t("command.noResults", { query })}
             </p>
           ) : (
             groups.map((group) => (
               <div key={group}>
                 <p className="px-3.5 pt-2 pb-1 text-2xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  {group}
+                  {t(GROUP_LABEL_KEY[group])}
                 </p>
                 <ul className="px-1.5 text-sm">
                   {filtered
@@ -224,15 +232,15 @@ export function CommandPalette({
           <span className="inline-flex items-center gap-1">
             <kbd className="rounded border border-border bg-background px-1 py-0.5">↑</kbd>
             <kbd className="rounded border border-border bg-background px-1 py-0.5">↓</kbd>
-            Navigieren
+            {t("command.navigate")}
           </span>
           <span className="inline-flex items-center gap-1">
             <kbd className="rounded border border-border bg-background px-1 py-0.5">↵</kbd>
-            Öffnen
+            {t("command.open")}
           </span>
           <span className="inline-flex items-center gap-1">
             <kbd className="rounded border border-border bg-background px-1 py-0.5">ESC</kbd>
-            Schließen
+            {t("command.close")}
           </span>
         </div>
       </div>

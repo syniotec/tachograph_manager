@@ -7,40 +7,41 @@ import { buttonVariants } from "@/components/ui/button";
 import { getSessionCompanyId } from "@/lib/auth/session";
 import { listDrivers } from "@/lib/drivers/queries";
 import { formatDate } from "@/lib/format";
+import type { Translate } from "@/lib/i18n/config";
 import { driverLabel } from "@/lib/sessions/labels";
 
 const ROW =
   "grid grid-cols-[minmax(8rem,1fr)_11rem_5rem_8rem] items-center gap-3 px-3";
 
-function StubBadge() {
+function StubBadge({ t }: { t: Translate }) {
   return (
     <span
-      title="Nicht verknüpfte Karte"
+      title={t("drivers.stubLabel")}
       className="shrink-0 rounded bg-status-incomplete/12 px-1 text-2xs font-medium text-status-incomplete"
     >
-      Stub
+      {t("drivers.stubShort")}
     </span>
   );
 }
 
 export default async function DriversPage() {
-  const t = await getTranslations("nav");
+  const t = await getTranslations();
   const companyId = await getSessionCompanyId();
   const drivers = await listDrivers(companyId);
 
   return (
     <>
-      <AppHeader title={t("drivers")} />
+      <AppHeader title={t("nav.drivers")} tooltip={t("drivers.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         {drivers.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="Noch keine Fahrer"
-            description="Fahrer werden automatisch aus den Fahrerkarten importierter Tachograph-Dateien angelegt."
+            title={t("drivers.emptyTitle")}
+            description={t("drivers.emptyDescription")}
             action={
               <Link href="/upload" className={buttonVariants({ size: "sm" })}>
                 <FileUp className="size-4" />
-                Datei hochladen
+                {t("drivers.uploadFile")}
               </Link>
             }
             className="mx-auto max-w-xl"
@@ -56,11 +57,13 @@ export default async function DriversPage() {
                 >
                   <div className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate font-medium">{driverLabel(d)}</span>
-                    {d.isStub && <StubBadge />}
+                    {d.isStub && <StubBadge t={t} />}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                    <span className="tabular-nums">{d.cardNumber ?? "Keine Karte"}</span>
-                    <span className="tabular-nums">{d.sessionCount} Fahrten</span>
+                    <span className="tabular-nums">{d.cardNumber ?? t("drivers.noCard")}</span>
+                    <span className="tabular-nums">
+                      {t("drivers.tripCount", { count: d.sessionCount })}
+                    </span>
                     <span className="tabular-nums">
                       {d.lastSessionAt ? formatDate(d.lastSessionAt) : "—"}
                     </span>
@@ -74,10 +77,10 @@ export default async function DriversPage() {
               <div
                 className={`${ROW} h-9 min-w-[40rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
               >
-                <span>Fahrer</span>
-                <span>Kartennummer</span>
-                <span className="text-right">Fahrten</span>
-                <span className="text-right">Letzte Aktivität</span>
+                <span>{t("drivers.colDriver")}</span>
+                <span>{t("drivers.colCardNumber")}</span>
+                <span className="text-right">{t("drivers.colTrips")}</span>
+                <span className="text-right">{t("drivers.colLastActivity")}</span>
               </div>
 
               <ul className="divide-y divide-border">
@@ -85,7 +88,7 @@ export default async function DriversPage() {
                   <li key={d.id} className={`${ROW} h-12 min-w-[40rem] text-sm`}>
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate font-medium">{driverLabel(d)}</span>
-                      {d.isStub && <StubBadge />}
+                      {d.isStub && <StubBadge t={t} />}
                     </span>
                     <span className="truncate tabular-nums text-muted-foreground">
                       {d.cardNumber ?? "—"}

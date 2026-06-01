@@ -1,5 +1,7 @@
 import type { ViolationSeverity } from "@prisma/client";
-import { SEVERITY_CODE, SEVERITY_LABEL } from "@/lib/violations/labels";
+import { getTranslations } from "next-intl/server";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { SEVERITY_CODE, severityLabel } from "@/lib/violations/labels";
 import { cn } from "@/lib/utils";
 
 // Monotonic escalation palette for the severity charts. Deliberately distinct
@@ -22,18 +24,22 @@ const SEVERITY_FILL: Record<ViolationSeverity, string> = {
 
 export type SeverityCounts = Record<ViolationSeverity, number>;
 
-export function SeverityDistribution({
+export async function SeverityDistribution({
   counts,
   className,
 }: {
   counts: SeverityCounts;
   className?: string;
 }) {
+  const t = await getTranslations();
   const total = SEVERITY_ORDER.reduce((sum, key) => sum + counts[key], 0);
 
   return (
     <section className={cn("rounded-xl border border-border bg-background p-4", className)}>
-      <h2 className="mb-3 text-sm font-semibold">Verteilung nach Schwere</h2>
+      <div className="mb-3 flex items-center gap-1.5">
+        <h2 className="text-sm font-semibold">{t("violations.charts.bySeverity")}</h2>
+        <InfoTooltip text={t("violations.severityTooltip")} />
+      </div>
       <div className="flex h-3 w-full overflow-hidden rounded-full bg-muted">
         {SEVERITY_ORDER.map(
           (key) =>
@@ -45,7 +51,7 @@ export function SeverityDistribution({
                   width: `${total > 0 ? (counts[key] / total) * 100 : 0}%`,
                   backgroundColor: SEVERITY_FILL[key],
                 }}
-                title={`${SEVERITY_LABEL[key]} · ${counts[key]}`}
+                title={`${severityLabel(t, key)} · ${counts[key]}`}
               />
             ),
         )}
@@ -58,7 +64,7 @@ export function SeverityDistribution({
               className="size-2.5 shrink-0 rounded-sm"
               style={{ backgroundColor: SEVERITY_FILL[key] }}
             />
-            {SEVERITY_LABEL[key]}
+            {severityLabel(t, key)}
             <span className="text-2xs text-muted-foreground">{SEVERITY_CODE[key]}</span>
             <span className="ml-auto font-medium tabular-nums">{counts[key]}</span>
           </li>
@@ -74,18 +80,19 @@ export interface VehicleSeverityBar {
   bySeverity: SeverityCounts;
 }
 
-export function ViolationsByVehicle({
+export async function ViolationsByVehicle({
   bars,
   className,
 }: {
   bars: VehicleSeverityBar[];
   className?: string;
 }) {
+  const t = await getTranslations();
   const max = Math.max(1, ...bars.map((b) => b.total));
 
   return (
     <section className={cn("rounded-xl border border-border bg-background p-4", className)}>
-      <h2 className="mb-3 text-sm font-semibold">Nach Fahrzeug</h2>
+      <h2 className="mb-3 text-sm font-semibold">{t("violations.charts.byVehicle")}</h2>
       <div className="flex flex-col gap-3">
         {bars.map((bar) => (
           <div key={bar.label} className="flex items-center gap-3">
@@ -114,9 +121,7 @@ export function ViolationsByVehicle({
           </div>
         ))}
       </div>
-      <p className="mt-4 text-2xs text-muted-foreground">
-        Balken nach Schwere gestapelt · Länge relativ zum stärksten Fahrzeug.
-      </p>
+      <p className="mt-4 text-2xs text-muted-foreground">{t("violations.charts.footnote")}</p>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { RotateCw, TriangleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -13,6 +14,8 @@ export default function AppError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useTranslations("errors");
+
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -24,16 +27,14 @@ export default function AppError({
           <TriangleAlert className="size-6" strokeWidth={2} />
         </span>
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-semibold text-foreground">
-            Etwas ist schiefgelaufen
-          </span>
+          <span className="text-sm font-semibold text-foreground">{t("title")}</span>
           <span className="max-w-xs text-xs leading-relaxed text-muted-foreground">
-            Die Daten konnten nicht geladen werden. Bitte versuchen Sie es erneut.
+            {t("description")}
           </span>
         </div>
         <Button onClick={reset}>
           <RotateCw className="size-4" strokeWidth={2} />
-          Erneut versuchen
+          {t("retry")}
         </Button>
       </div>
     </main>

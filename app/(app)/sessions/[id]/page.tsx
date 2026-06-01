@@ -8,17 +8,20 @@ import { AppHeader } from "@/components/shell/AppHeader";
 import { getSessionCompanyId } from "@/lib/auth/session";
 import { OVERSPEED_KMH } from "@/lib/ddd/types";
 import { formatDate, formatDuration, formatTime, formatTimeSec } from "@/lib/format";
+import type { Translate } from "@/lib/i18n/config";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { computeOverspeedRuns } from "@/lib/sessions/overspeed";
 import { getSessionDetail } from "@/lib/sessions/queries";
 import { cn } from "@/lib/utils";
 
-// Seconds → "2 Min. 4 Sek." / "37 Sek." — overspeed runs are usually short, so
+// Seconds → "2 min 4 s" / "37 s" — overspeed runs are usually short, so
 // formatDuration's minute granularity would round them away.
-function formatRunDuration(totalSec: number): string {
+function formatRunDuration(t: Translate, totalSec: number): string {
   const minutes = Math.floor(totalSec / 60);
   const seconds = totalSec % 60;
-  return minutes > 0 ? `${minutes} Min. ${seconds} Sek.` : `${seconds} Sek.`;
+  return minutes > 0
+    ? t("duration.minSec", { minutes, seconds })
+    : t("duration.sec", { seconds });
 }
 
 function Stat({
@@ -51,7 +54,7 @@ export default async function SessionDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const t = await getTranslations("nav");
+  const t = await getTranslations();
   const companyId = await getSessionCompanyId();
   const s = await getSessionDetail(companyId, id);
 
@@ -69,7 +72,7 @@ export default async function SessionDetailPage({
     <>
       <AppHeader
         title={title}
-        breadcrumb={[{ label: t("sessions") }, { label: title }]}
+        breadcrumb={[{ label: t("nav.sessions") }, { label: title }]}
       />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <div className="mx-auto flex max-w-5xl flex-col gap-4">
@@ -78,17 +81,13 @@ export default async function SessionDetailPage({
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="size-3.5" strokeWidth={2} />
-            Alle Fahrten
+            {t("sessions.detail.backToAll")}
           </Link>
 
           {s.source.isProbableDuplicate && (
             <div className="flex items-start gap-2 rounded-lg border border-status-incomplete/30 bg-status-incomplete/8 px-3 py-2 text-xs text-status-incomplete">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
-              <span>
-                Diese Fahrt stammt aus einem möglichen Duplikat-Download
-                (überlappender Zeitraum). Die Daten werden zur Sicherheit
-                beibehalten.
-              </span>
+              <span>{t("sessions.detail.duplicateBanner")}</span>
             </div>
           )}
 
@@ -100,9 +99,9 @@ export default async function SessionDetailPage({
                 <span className="text-xs text-muted-foreground">{driver}</span>
               </div>
               {s.hasOverspeed ? (
-                <StatusChip status="overdue">Überschreitung</StatusChip>
+                <StatusChip status="overdue">{t("sessions.detail.hasOverspeed")}</StatusChip>
               ) : (
-                <StatusChip status="ok">Keine Überschreitung</StatusChip>
+                <StatusChip status="ok">{t("sessions.detail.noOverspeed")}</StatusChip>
               )}
             </div>
 
@@ -111,19 +110,18 @@ export default async function SessionDetailPage({
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 border-y border-border bg-muted/50 px-4 py-2.5 text-sm">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-status-overdue">
                   <TriangleAlert className="size-4" strokeWidth={2} />
-                  <span className="tabular-nums">{runs.length}</span>
-                  {runs.length === 1 ? "Überschreitung" : "Überschreitungen"}
+                  {t("sessions.detail.overspeedCount", { count: runs.length })}
                 </span>
                 <span className="text-border">·</span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="font-semibold tabular-nums">
-                    {formatRunDuration(overSecTotal)}
+                    {formatRunDuration(t, overSecTotal)}
                   </span>
-                  <span className="text-muted-foreground">über Limit</span>
+                  <span className="text-muted-foreground">{t("sessions.detail.overLimit")}</span>
                 </span>
                 <span className="text-border">·</span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="text-muted-foreground">Spitze</span>
+                  <span className="text-muted-foreground">{t("sessions.detail.peak")}</span>
                   <span className="font-semibold tabular-nums text-status-overdue">
                     {s.maxSpeedKmh} km/h
                   </span>
@@ -135,15 +133,22 @@ export default async function SessionDetailPage({
             )}
 
             <div className="grid grid-cols-2 gap-x-6 gap-y-4 p-4 sm:grid-cols-3 lg:grid-cols-6">
-              <Stat label="Datum" value={formatDate(s.startedAt)} />
+              <Stat label={t("sessions.detail.statDate")} value={formatDate(s.startedAt)} />
               <Stat
-                label="Zeitraum"
+                label={t("sessions.detail.statPeriod")}
                 value={`${formatTime(s.startedAt)}–${formatTime(s.endedAt)}`}
               />
-              <Stat label="Dauer" value={formatDuration(s.durationSec)} />
-              <Stat label="Ø km/h" value={String(Math.round(s.avgSpeedKmh))} />
-              <Stat label="Max km/h" value={String(s.maxSpeedKmh)} accent={s.hasOverspeed} />
-              <Stat label="Messwerte" value={`${s.speed.length} s`} />
+              <Stat label={t("sessions.detail.statDuration")} value={formatDuration(t, s.durationSec)} />
+              <Stat label={t("sessions.detail.statAvg")} value={String(Math.round(s.avgSpeedKmh))} />
+              <Stat
+                label={t("sessions.detail.statMax")}
+                value={String(s.maxSpeedKmh)}
+                accent={s.hasOverspeed}
+              />
+              <Stat
+                label={t("sessions.detail.statSamples")}
+                value={t("sessions.detail.samplesValue", { count: s.speed.length })}
+              />
             </div>
           </div>
 
@@ -151,10 +156,10 @@ export default async function SessionDetailPage({
           <div className="rounded-lg border border-border bg-background p-4">
             <div className="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
               <h2 className="shrink-0 text-sm font-semibold text-foreground">
-                Geschwindigkeitsverlauf
+                {t("sessions.detail.speedChart")}
               </h2>
               <span className="min-w-0 truncate text-2xs text-muted-foreground">
-                1 Messwert/Sekunde · Quelle: {s.source.originalName}
+                {t("sessions.detail.speedChartNote", { source: s.source.originalName })}
               </span>
             </div>
             <SpeedChart samples={s.speed} runs={runs} />
@@ -166,7 +171,9 @@ export default async function SessionDetailPage({
             <div className="overflow-hidden rounded-lg border border-border bg-background">
               <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
                 <TriangleAlert className="size-4 text-status-overdue" strokeWidth={2} />
-                <h2 className="text-sm font-semibold text-foreground">Überschreitungen</h2>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {t("sessions.detail.overspeedHeading")}
+                </h2>
               </div>
               <ul className="divide-y divide-border">
                 {runs.map((r) => {
@@ -186,7 +193,9 @@ export default async function SessionDetailPage({
                             {formatTimeSec(start)}–{formatTimeSec(end)}
                           </span>
                           <span className="text-2xs text-muted-foreground">
-                            Dauer {formatRunDuration(r.endSec - r.startSec)}
+                            {t("sessions.detail.runDuration", {
+                              duration: formatRunDuration(t, r.endSec - r.startSec),
+                            })}
                           </span>
                         </div>
                       </div>
@@ -195,7 +204,7 @@ export default async function SessionDetailPage({
                           {r.peakKmh} km/h
                         </div>
                         <div className="text-2xs tabular-nums text-muted-foreground">
-                          +{r.peakKmh - OVERSPEED_KMH} über Limit
+                          {t("sessions.detail.runOverLimit", { delta: r.peakKmh - OVERSPEED_KMH })}
                         </div>
                       </div>
                     </li>

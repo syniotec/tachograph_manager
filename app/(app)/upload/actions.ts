@@ -35,7 +35,7 @@ export async function uploadTachoFiles(
     .filter((f): f is File => f instanceof File && f.size > 0);
 
   if (files.length === 0) {
-    return { error: "Bitte mindestens eine .ddd-Datei auswählen." };
+    return { error: "upload.errorNoFile" };
   }
 
   const results: UploadFileResult[] = [];

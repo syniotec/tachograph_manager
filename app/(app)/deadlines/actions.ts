@@ -23,20 +23,20 @@ export async function setCalibration57b(
   const vehicleId = String(formData.get("vehicleId") ?? "");
   const dateStr = String(formData.get("date") ?? "");
 
-  if (!vehicleId) return { error: "Fahrzeug fehlt." };
-  if (!dateStr) return { error: "Bitte ein Datum wählen." };
+  if (!vehicleId) return { error: "deadlines.form.errorVehicleMissing" };
+  if (!dateStr) return { error: "deadlines.form.errorDateMissing" };
 
   // <input type="date"> yields YYYY-MM-DD; pin to UTC midnight so the stored
   // instant matches what the user picked regardless of server timezone.
   const date = new Date(`${dateStr}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return { error: "Ungültiges Datum." };
+  if (Number.isNaN(date.getTime())) return { error: "deadlines.form.errorDateInvalid" };
 
   // Tenant guard: never touch a vehicle outside this company.
   const vehicle = await prisma.vehicle.findFirst({
     where: { id: vehicleId, companyId: COMPANY_ID },
     select: { id: true },
   });
-  if (!vehicle) return { error: "Fahrzeug nicht gefunden." };
+  if (!vehicle) return { error: "deadlines.form.errorVehicleNotFound" };
 
   await prisma.vehicle.update({
     where: { id: vehicleId },

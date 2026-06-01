@@ -1,12 +1,12 @@
 import { formatDate } from "../format";
+import type { Translate } from "../i18n/config";
 import { driverLabel, vehicleLabel } from "../sessions/labels";
-import { DEADLINE_STATUS_LABEL, DEADLINE_TYPE_LABEL } from "./labels";
+import { deadlineStatusLabel, deadlineTypeLabel } from "./labels";
 import type { DeadlineRow } from "./queries";
 
 // German Excel reads `;`-separated, UTF-8-with-BOM, CRLF files cleanly — using a
 // comma here would land every row in one cell on a German locale.
 const SEP = ";";
-const HEADER = ["Typ", "Bezug", "Basis", "Fällig am", "Status"];
 // UTF-8 byte-order mark; prefixed so Excel detects the encoding.
 const BOM = "﻿";
 
@@ -24,15 +24,22 @@ export function escapeCsv(value: string): string {
   return value;
 }
 
-export function deadlinesToCsv(rows: DeadlineRow[]): string {
-  const lines = [HEADER.join(SEP)];
+export function deadlinesToCsv(t: Translate, rows: DeadlineRow[]): string {
+  const header = [
+    t("deadlines.colType"),
+    t("deadlines.colSubject"),
+    t("deadlines.colBasis"),
+    t("deadlines.colDue"),
+    t("deadlines.colStatus"),
+  ];
+  const lines = [header.join(SEP)];
   for (const d of rows) {
     const cells = [
-      DEADLINE_TYPE_LABEL[d.type],
+      deadlineTypeLabel(t, d.type),
       subject(d),
       d.lastCompletedAt ? formatDate(d.lastCompletedAt) : "",
       d.nextDueAt ? formatDate(d.nextDueAt) : "",
-      DEADLINE_STATUS_LABEL[d.status],
+      deadlineStatusLabel(t, d.status),
     ];
     lines.push(cells.map(escapeCsv).join(SEP));
   }

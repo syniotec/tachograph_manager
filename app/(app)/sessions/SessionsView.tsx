@@ -1,13 +1,16 @@
 "use client";
 
 import { Calendar, ChevronRight, Copy, Search, Truck, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/EmptyState";
 import { StatusChip } from "@/components/domain/StatusChip";
 import { buttonVariants } from "@/components/ui/button";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { MS_PER_DAY } from "@/lib/deadlines/compute";
 import { formatDate, formatDuration, formatTime } from "@/lib/format";
+import type { Translate } from "@/lib/i18n/config";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import type { SessionListItem } from "@/lib/sessions/queries";
 import { cn } from "@/lib/utils";
@@ -20,40 +23,36 @@ type DateRange = "all" | "7" | "30";
 
 const DATE_RANGE_DAYS: Record<Exclude<DateRange, "all">, number> = { "7": 7, "30": 30 };
 
-function StubBadge() {
+function StubBadge({ t }: { t: Translate }) {
   return (
     <span
-      title="Nicht verknüpfte Karte"
+      title={t("sessions.stubTooltip")}
       className="shrink-0 rounded bg-status-incomplete/12 px-1 text-2xs font-medium text-status-incomplete"
     >
-      Stub
+      {t("sessions.stubShort")}
     </span>
   );
 }
 
 // Time-overlap with another imported file → the session may be a re-import. The
 // flag is computed at ingest (lib/ingest), so this is a real signal, not a guess.
-function OverlapBadge() {
+function OverlapBadge({ t }: { t: Translate }) {
   return (
-    <StatusChip
-      status="incomplete"
-      dot={false}
-      title="Zeitliche Überlappung mit einer anderen Datei – mögliches Duplikat"
-    >
-      <Copy className="size-3" strokeWidth={2} /> Überlappung
+    <StatusChip status="incomplete" dot={false} title={t("sessions.overlapLabel")}>
+      <Copy className="size-3" strokeWidth={2} /> {t("sessions.overlapShort")}
     </StatusChip>
   );
 }
 
-function StatusCell({ session }: { session: SessionListItem }) {
+function StatusCell({ session, t }: { session: SessionListItem; t: Translate }) {
   return (
     <>
       {session.hasOverspeed ? (
-        <StatusChip status="overdue">Überschreitung</StatusChip>
+        <StatusChip status="overdue">{t("sessions.overspeed")}</StatusChip>
       ) : (
-        <StatusChip status="ok">OK</StatusChip>
+        <StatusChip status="ok">{t("sessions.ok")}</StatusChip>
       )}
-      {session.isProbableDuplicate && <OverlapBadge />}
+      {session.isProbableDuplicate && <OverlapBadge t={t} />}
     </>
   );
 }
@@ -65,6 +64,7 @@ export function SessionsView({
   sessions: SessionListItem[];
   nowMs: number;
 }) {
+  const t = useTranslations();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [vehicleFilter, setVehicleFilter] = useState<string>("all");
   const [dateRange, setDateRange] = useState<DateRange>("all");
@@ -119,9 +119,9 @@ export function SessionsView({
   }
 
   const pills: { key: StatusFilter; label: string; count: number }[] = [
-    { key: "all", label: "Alle", count: counts.all },
-    { key: "overspeed", label: "Überschreitung", count: counts.overspeed },
-    { key: "ok", label: "OK", count: counts.ok },
+    { key: "all", label: t("sessions.filterAll"), count: counts.all },
+    { key: "overspeed", label: t("sessions.filterOverspeed"), count: counts.overspeed },
+    { key: "ok", label: t("sessions.filterOk"), count: counts.ok },
   ];
 
   return (
@@ -137,8 +137,8 @@ export function SessionsView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Fahrzeug oder Fahrer…"
-            aria-label="Fahrten durchsuchen"
+            placeholder={t("sessions.searchPlaceholder")}
+            aria-label={t("sessions.searchAria")}
             className="h-8 w-full rounded-lg border border-border bg-background pr-3 pl-8 text-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-56"
           />
         </div>
@@ -164,6 +164,8 @@ export function SessionsView({
           })}
         </div>
 
+        <InfoTooltip text={t("sessions.overspeedTooltip")} />
+
         {vehicles.length > 1 && (
           <div className="relative">
             <Truck
@@ -173,10 +175,10 @@ export function SessionsView({
             <select
               value={vehicleFilter}
               onChange={(e) => setVehicleFilter(e.target.value)}
-              aria-label="Nach Fahrzeug filtern"
+              aria-label={t("sessions.filterByVehicle")}
               className="h-8 cursor-pointer rounded-lg border border-border bg-background pr-7 pl-8 text-xs font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <option value="all">Alle Fahrzeuge</option>
+              <option value="all">{t("sessions.allVehicles")}</option>
               {vehicles.map((v) => (
                 <option key={v} value={v}>
                   {v}
@@ -194,24 +196,25 @@ export function SessionsView({
           <select
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value as DateRange)}
-            aria-label="Nach Zeitraum filtern"
+            aria-label={t("sessions.filterByPeriod")}
             className="h-8 cursor-pointer rounded-lg border border-border bg-background pr-7 pl-8 text-xs font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <option value="all">Alle Zeiträume</option>
-            <option value="7">Letzte 7 Tage</option>
-            <option value="30">Letzte 30 Tage</option>
+            <option value="all">{t("sessions.allPeriods")}</option>
+            <option value="7">{t("sessions.last7Days")}</option>
+            <option value="30">{t("sessions.last30Days")}</option>
           </select>
         </div>
 
         <span className="ml-auto text-xs text-muted-foreground">
-          <span className="font-medium text-foreground tabular-nums">{filtered.length}</span> Fahrten
+          <span className="font-medium text-foreground tabular-nums">{filtered.length}</span>{" "}
+          {t("sessions.summaryTrips")}
           {filteredOverspeed > 0 && (
             <>
               {" · "}
               <span className="font-medium text-status-overdue tabular-nums">
                 {filteredOverspeed}
               </span>{" "}
-              mit Überschreitung
+              {t("sessions.summaryOverspeed")}
             </>
           )}
         </span>
@@ -220,8 +223,8 @@ export function SessionsView({
       {filtered.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="Keine Treffer"
-          description="Keine Fahrten entsprechen den aktuellen Filtern."
+          title={t("sessions.noResultsTitle")}
+          description={t("sessions.noResultsDescription")}
           action={
             <button
               type="button"
@@ -229,7 +232,7 @@ export function SessionsView({
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             >
               <X className="size-3.5" />
-              Filter zurücksetzen
+              {t("sessions.clearFilters")}
             </button>
           }
           className="mx-auto max-w-xl"
@@ -247,19 +250,19 @@ export function SessionsView({
                   <div className="flex items-start justify-between gap-2">
                     <span className="truncate font-medium">{vehicleLabel(s.vehicle)}</span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
-                      <StatusCell session={s} />
+                      <StatusCell session={s} t={t} />
                     </span>
                   </div>
                   <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                     <span className="truncate">{driverLabel(s.driver)}</span>
-                    {s.driver?.isStub && <StubBadge />}
+                    {s.driver?.isStub && <StubBadge t={t} />}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
                     <span>{formatDate(s.startedAt)}</span>
                     <span>
                       {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
                     </span>
-                    <span>{formatDuration(s.durationSec)}</span>
+                    <span>{formatDuration(t, s.durationSec)}</span>
                     <span>Ø {Math.round(s.avgSpeedKmh)}</span>
                     <span
                       className={cn(
@@ -267,7 +270,7 @@ export function SessionsView({
                         s.hasOverspeed ? "text-status-overdue" : "text-foreground",
                       )}
                     >
-                      Max {s.maxSpeedKmh}
+                      {t("sessions.colMax")} {s.maxSpeedKmh}
                     </span>
                   </div>
                 </Link>
@@ -280,15 +283,15 @@ export function SessionsView({
             <div
               className={`${ROW} h-9 min-w-[58rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
             >
-              <span>Datum</span>
-              <span>Fahrzeug</span>
-              <span>Fahrer</span>
-              <span>Zeitraum</span>
-              <span>Dauer</span>
-              <span className="text-right">Ø km/h</span>
-              <span className="text-right">Max</span>
-              <span>Status</span>
-              <span className="sr-only">Öffnen</span>
+              <span>{t("sessions.colDate")}</span>
+              <span>{t("sessions.colVehicle")}</span>
+              <span>{t("sessions.colDriver")}</span>
+              <span>{t("sessions.colPeriod")}</span>
+              <span>{t("sessions.colDuration")}</span>
+              <span className="text-right">{t("sessions.colAvg")}</span>
+              <span className="text-right">{t("sessions.colMax")}</span>
+              <span>{t("sessions.colStatus")}</span>
+              <span className="sr-only">{t("sessions.colOpen")}</span>
             </div>
 
             <ul className="divide-y divide-border">
@@ -302,13 +305,13 @@ export function SessionsView({
                     <span className="truncate font-medium">{vehicleLabel(s.vehicle)}</span>
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="truncate">{driverLabel(s.driver)}</span>
-                      {s.driver?.isStub && <StubBadge />}
+                      {s.driver?.isStub && <StubBadge t={t} />}
                     </span>
                     <span className="tabular-nums text-muted-foreground">
                       {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
                     </span>
                     <span className="tabular-nums text-muted-foreground">
-                      {formatDuration(s.durationSec)}
+                      {formatDuration(t, s.durationSec)}
                     </span>
                     <span className="text-right tabular-nums">{Math.round(s.avgSpeedKmh)}</span>
                     <span
@@ -320,7 +323,7 @@ export function SessionsView({
                       {s.maxSpeedKmh}
                     </span>
                     <span className="flex flex-col items-start gap-1">
-                      <StatusCell session={s} />
+                      <StatusCell session={s} t={t} />
                     </span>
                     <span className="flex justify-end text-muted-foreground transition-colors group-hover:text-foreground">
                       <ChevronRight className="size-4" strokeWidth={2} />

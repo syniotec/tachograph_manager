@@ -16,25 +16,25 @@ function requestNowMs(): number {
 }
 
 export default async function DeadlinesPage() {
-  const t = await getTranslations("nav");
+  const t = await getTranslations();
   const companyId = await getSessionCompanyId();
   const deadlines = await listDeadlines(companyId);
   const nowMs = requestNowMs();
 
   return (
     <>
-      <AppHeader title={t("deadlines")} />
+      <AppHeader title={t("nav.deadlines")} tooltip={t("deadlines.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <div className="mx-auto w-full max-w-5xl">
           {deadlines.length === 0 ? (
             <EmptyState
               icon={CalendarClock}
-              title="Noch keine Fristen"
-              description="Sobald Tachograph-Dateien importiert sind, starten die Fristen-Uhren für Karten-, Geräte- und §57b-Prüfungen automatisch."
+              title={t("deadlines.emptyTitle")}
+              description={t("deadlines.emptyDescription")}
               action={
                 <Link href="/upload" className={buttonVariants({ size: "sm" })}>
                   <FileUp className="size-4" />
-                  Datei hochladen
+                  {t("deadlines.uploadFile")}
                 </Link>
               }
               className="mx-auto max-w-xl"

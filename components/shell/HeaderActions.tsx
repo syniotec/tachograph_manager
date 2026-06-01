@@ -12,6 +12,7 @@ import {
   type LucideIcon,
   Wrench,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -50,6 +51,7 @@ export function HeaderActions({
   vehicles: CommandVehicle[];
   role: Role;
 }) {
+  const t = useTranslations();
   const router = useRouter();
   const [paletteOpen, setPaletteOpen] = useState(false);
   // "Read" is an ephemeral, session-only UI state — we never write a synthetic
@@ -80,7 +82,7 @@ export function HeaderActions({
     <>
       <Popover.Root open={notifOpen} onOpenChange={setNotifOpen}>
         <Popover.Trigger
-          aria-label="Benachrichtigungen"
+          aria-label={t("header.notifications")}
           className={cn(
             buttonVariants({ variant: "ghost", size: "icon" }),
             "relative hidden cursor-pointer sm:inline-flex",
@@ -98,7 +100,7 @@ export function HeaderActions({
             <Popover.Popup className="w-[min(22rem,calc(100vw-1.5rem))] origin-[var(--transform-origin)] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xl outline-none">
               <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
                 <span className="inline-flex items-center gap-2 text-sm font-semibold">
-                  Benachrichtigungen
+                  {t("header.notifications")}
                   {unreadCount > 0 && (
                     <span className="rounded-full bg-brand px-1.5 text-2xs font-semibold text-white tabular-nums">
                       {unreadCount}
@@ -112,14 +114,14 @@ export function HeaderActions({
                     className="inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
                   >
                     <Check className="size-3.5" strokeWidth={2} />
-                    Alle gelesen
+                    {t("header.markAllRead")}
                   </button>
                 )}
               </div>
 
               {notifications.items.length === 0 ? (
                 <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                  Keine offenen Hinweise.
+                  {t("header.noNotifications")}
                 </p>
               ) : (
                 <ul className="max-h-96 divide-y divide-border overflow-auto">
@@ -178,7 +180,7 @@ export function HeaderActions({
                 }}
                 className="block w-full cursor-pointer border-t border-border px-4 py-2.5 text-center text-xs font-medium text-brand transition-colors hover:bg-muted/40"
               >
-                Alle Fristen anzeigen
+                {t("header.showAllDeadlines")}
               </button>
             </Popover.Popup>
           </Popover.Positioner>
@@ -188,8 +190,8 @@ export function HeaderActions({
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Befehlspalette öffnen"
-        title="Befehlspalette (⌘K)"
+        aria-label={t("header.openCommandPalette")}
+        title={t("header.commandPaletteHint")}
         onClick={() => setPaletteOpen(true)}
       >
         <LayoutGrid className="size-4.5" strokeWidth={2} />

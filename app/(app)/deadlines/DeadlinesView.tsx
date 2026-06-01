@@ -13,14 +13,17 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/EmptyState";
 import { StatusChip, deadlineStatusToVariant } from "@/components/domain/StatusChip";
 import { buttonVariants } from "@/components/ui/button";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { MS_PER_DAY } from "@/lib/deadlines/compute";
-import { DEADLINE_STATUS_LABEL, DEADLINE_TYPE_LABEL } from "@/lib/deadlines/labels";
+import { deadlineStatusLabel, deadlineTypeLabel } from "@/lib/deadlines/labels";
 import type { DeadlineRow } from "@/lib/deadlines/queries";
 import { formatDate } from "@/lib/format";
+import type { Translate } from "@/lib/i18n/config";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { cn } from "@/lib/utils";
 import { Calibration57bEditor } from "./Calibration57bForm";
@@ -51,22 +54,22 @@ function subjectOf(d: DeadlineRow): { label: string; isStub: boolean } {
   return { label: vehicleLabel(d.vehicle), isStub: false };
 }
 
-// "in 5 Tagen" / "heute" / "vor 7 Tagen" — whole-day countdown to the due date.
-function countdown(due: Date | null, nowMs: number): string | null {
+// Whole-day countdown to the due date — "in 5 days" / "today" / "5 days ago".
+function countdown(t: Translate, due: Date | null, nowMs: number): string | null {
   if (!due) return null;
   const days = Math.floor((due.getTime() - nowMs) / MS_PER_DAY);
-  if (days < 0) return `vor ${-days} ${-days === 1 ? "Tag" : "Tagen"}`;
-  if (days === 0) return "heute";
-  return `in ${days} ${days === 1 ? "Tag" : "Tagen"}`;
+  if (days < 0) return t("countdown.daysAgo", { days: -days });
+  if (days === 0) return t("countdown.today");
+  return t("countdown.inDays", { days });
 }
 
-function StubBadge() {
+function StubBadge({ t }: { t: Translate }) {
   return (
     <span
-      title="Nicht verknüpfte Karte"
+      title={t("deadlines.stubLabel")}
       className="shrink-0 rounded bg-status-incomplete/12 px-1 text-2xs font-medium text-status-incomplete"
     >
-      Stub
+      {t("deadlines.stubShort")}
     </span>
   );
 }
@@ -78,6 +81,7 @@ export function DeadlinesView({
   deadlines: DeadlineRow[];
   nowMs: number;
 }) {
+  const t = useTranslations();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [query, setQuery] = useState("");
@@ -127,10 +131,10 @@ export function DeadlinesView({
   }
 
   const pills: { key: StatusFilter; label: string; count: number }[] = [
-    { key: "all", label: "Alle", count: counts.all },
-    { key: "OVERDUE", label: "Überfällig", count: counts.OVERDUE },
-    { key: "WARNING", label: "Bald fällig", count: counts.WARNING },
-    { key: "INCOMPLETE", label: "Unvollständig", count: counts.INCOMPLETE },
+    { key: "all", label: t("deadlines.filterAll"), count: counts.all },
+    { key: "OVERDUE", label: t("deadlines.filterOverdue"), count: counts.OVERDUE },
+    { key: "WARNING", label: t("deadlines.filterDueSoon"), count: counts.WARNING },
+    { key: "INCOMPLETE", label: t("deadlines.filterIncomplete"), count: counts.INCOMPLETE },
   ];
 
   return (
@@ -168,15 +172,21 @@ export function DeadlinesView({
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
-            aria-label="Nach Typ filtern"
+            aria-label={t("deadlines.filterByType")}
             className="h-8 cursor-pointer rounded-lg border border-border bg-background pr-7 pl-8 text-xs font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <option value="all">Alle Typen</option>
-            <option value="CALIBRATION_57B">{DEADLINE_TYPE_LABEL.CALIBRATION_57B}</option>
-            <option value="DRIVER_CARD_DOWNLOAD">{DEADLINE_TYPE_LABEL.DRIVER_CARD_DOWNLOAD}</option>
-            <option value="VEHICLE_MASS_STORAGE">{DEADLINE_TYPE_LABEL.VEHICLE_MASS_STORAGE}</option>
+            <option value="all">{t("deadlines.allTypes")}</option>
+            <option value="CALIBRATION_57B">{deadlineTypeLabel(t, "CALIBRATION_57B")}</option>
+            <option value="DRIVER_CARD_DOWNLOAD">
+              {deadlineTypeLabel(t, "DRIVER_CARD_DOWNLOAD")}
+            </option>
+            <option value="VEHICLE_MASS_STORAGE">
+              {deadlineTypeLabel(t, "VEHICLE_MASS_STORAGE")}
+            </option>
           </select>
         </div>
+
+        <InfoTooltip text={t("deadlines.statusTooltip")} />
 
         <div className="relative ml-auto">
           <Search
@@ -187,8 +197,8 @@ export function DeadlinesView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Fahrzeug, Fahrer…"
-            aria-label="Fristen durchsuchen"
+            placeholder={t("deadlines.searchPlaceholder")}
+            aria-label={t("deadlines.searchAria")}
             className="h-8 w-44 rounded-lg border border-border bg-background pr-3 pl-8 text-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:w-52"
           />
         </div>
@@ -198,15 +208,15 @@ export function DeadlinesView({
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
         >
           <Download className="size-3.5" strokeWidth={2} />
-          CSV-Export
+          {t("deadlines.csvExport")}
         </a>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
           icon={Search}
-          title="Keine Treffer"
-          description="Keine Fristen entsprechen den aktuellen Filtern."
+          title={t("deadlines.noResultsTitle")}
+          description={t("deadlines.noResultsDescription")}
           action={
             <button
               type="button"
@@ -214,7 +224,7 @@ export function DeadlinesView({
               className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
             >
               <X className="size-3.5" />
-              Filter zurücksetzen
+              {t("deadlines.clearFilters")}
             </button>
           }
           className="mx-auto max-w-xl"
@@ -226,7 +236,7 @@ export function DeadlinesView({
             {filtered.map((d) => {
               const Icon = TYPE_ICON[d.type];
               const subj = subjectOf(d);
-              const cd = countdown(d.nextDueAt, nowMs);
+              const cd = countdown(t, d.nextDueAt, nowMs);
               const is57b = d.type === "CALIBRATION_57B" && Boolean(d.vehicleId);
               const open = expanded.has(d.id);
               return (
@@ -239,20 +249,20 @@ export function DeadlinesView({
                       <span className="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground">
                         <Icon className="size-4" strokeWidth={2} />
                       </span>
-                      {DEADLINE_TYPE_LABEL[d.type]}
+                      {deadlineTypeLabel(t, d.type)}
                     </span>
                     <StatusChip status={deadlineStatusToVariant(d.status)}>
-                      {DEADLINE_STATUS_LABEL[d.status]}
+                      {deadlineStatusLabel(t, d.status)}
                     </StatusChip>
                   </div>
                   <span className="flex min-w-0 items-center gap-1.5 text-sm">
                     <span className="truncate">{subj.label}</span>
-                    {subj.isStub && <StubBadge />}
+                    {subj.isStub && <StubBadge t={t} />}
                   </span>
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                     <div className="flex flex-col gap-0.5">
                       <span className="text-2xs tracking-wide text-muted-foreground uppercase">
-                        Basis
+                        {t("deadlines.colBasis")}
                       </span>
                       <span className="tabular-nums text-muted-foreground">
                         {d.lastCompletedAt ? formatDate(d.lastCompletedAt) : "—"}
@@ -260,7 +270,7 @@ export function DeadlinesView({
                     </div>
                     <div className="flex flex-col gap-0.5">
                       <span className="text-2xs tracking-wide text-muted-foreground uppercase">
-                        Fällig
+                        {t("deadlines.colDue")}
                       </span>
                       <span className="tabular-nums">
                         {d.nextDueAt ? formatDate(d.nextDueAt) : "—"}
@@ -293,7 +303,7 @@ export function DeadlinesView({
                         )}
                       >
                         <Wrench className="size-3.5" />
-                        §57b-Datum erfassen
+                        {t("deadlines.record57bDate")}
                       </button>
                     ))}
                 </li>
@@ -306,19 +316,19 @@ export function DeadlinesView({
             <div
               className={`${ROW} h-9 border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
             >
-              <span>Typ</span>
-              <span>Bezug</span>
-              <span>Basis</span>
-              <span>Fällig</span>
-              <span>Status</span>
-              <span className="sr-only">Aktionen</span>
+              <span>{t("deadlines.colType")}</span>
+              <span>{t("deadlines.colSubject")}</span>
+              <span>{t("deadlines.colBasis")}</span>
+              <span>{t("deadlines.colDue")}</span>
+              <span>{t("deadlines.colStatus")}</span>
+              <span className="sr-only">{t("deadlines.colActions")}</span>
             </div>
 
             <ul className="divide-y divide-border">
               {filtered.map((d) => {
                 const Icon = TYPE_ICON[d.type];
                 const subj = subjectOf(d);
-                const cd = countdown(d.nextDueAt, nowMs);
+                const cd = countdown(t, d.nextDueAt, nowMs);
                 const is57b = d.type === "CALIBRATION_57B" && Boolean(d.vehicleId);
                 const open = expanded.has(d.id);
                 return (
@@ -335,11 +345,11 @@ export function DeadlinesView({
                         >
                           <Icon className="size-4" strokeWidth={2} />
                         </span>
-                        <span className="font-medium">{DEADLINE_TYPE_LABEL[d.type]}</span>
+                        <span className="font-medium">{deadlineTypeLabel(t, d.type)}</span>
                       </span>
                       <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
                         <span className="truncate">{subj.label}</span>
-                        {subj.isStub && <StubBadge />}
+                        {subj.isStub && <StubBadge t={t} />}
                       </span>
                       <span className="tabular-nums text-muted-foreground">
                         {d.lastCompletedAt ? formatDate(d.lastCompletedAt) : "—"}
@@ -354,7 +364,7 @@ export function DeadlinesView({
                       </span>
                       <span className="flex">
                         <StatusChip status={deadlineStatusToVariant(d.status)}>
-                          {DEADLINE_STATUS_LABEL[d.status]}
+                          {deadlineStatusLabel(t, d.status)}
                         </StatusChip>
                       </span>
                       <span className="flex justify-end">
@@ -363,7 +373,7 @@ export function DeadlinesView({
                             type="button"
                             onClick={() => toggle(d.id)}
                             aria-expanded={open}
-                            aria-label="§57b-Editor umschalten"
+                            aria-label={t("deadlines.toggle57bEditor")}
                             className={cn(
                               "grid size-7 cursor-pointer place-items-center rounded-md transition-colors hover:bg-muted hover:text-foreground",
                               open ? "text-status-incomplete" : "text-muted-foreground",
@@ -398,10 +408,7 @@ export function DeadlinesView({
         </>
       )}
 
-      <p className="text-2xs text-muted-foreground">
-        Fristen werden aus den Tachograph-Dateien und manuellen Angaben (z. B. §57b) berechnet.
-        Der Beginn richtet sich nach dem letzten Aktivitätszeitpunkt der jeweiligen Datei.
-      </p>
+      <p className="text-2xs text-muted-foreground">{t("deadlines.footnote")}</p>
     </div>
   );
 }

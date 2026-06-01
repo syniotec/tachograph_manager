@@ -7,7 +7,13 @@ import { getSessionCompanyId } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { cn } from "@/lib/utils";
-import { SEVERITY_CODE, SEVERITY_LABEL, severityToVariant } from "@/lib/violations/labels";
+import {
+  SEVERITY_CODE,
+  severityLabel,
+  severityToVariant,
+  violationArticle,
+  violationDescription,
+} from "@/lib/violations/labels";
 import { listViolations, type ViolationRow } from "@/lib/violations/queries";
 import {
   type SeverityCounts,
@@ -82,7 +88,7 @@ function Tile({
 }
 
 export default async function ViolationsPage() {
-  const t = await getTranslations("nav");
+  const t = await getTranslations();
   const companyId = await getSessionCompanyId();
   const violations = await listViolations(companyId);
 
@@ -91,17 +97,13 @@ export default async function ViolationsPage() {
 
   return (
     <>
-      <AppHeader title={t("violations")} />
+      <AppHeader title={t("nav.violations")} tooltip={t("violations.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
           {hasMock && (
             <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
               <FlaskConical className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
-              <span>
-                Demo-Daten: Diese Verstöße sind Beispielwerte. Die automatische
-                EU-561-Auswertung der Lenk- und Ruhezeiten folgt in einer späteren
-                Phase.
-              </span>
+              <span>{t("violations.demoBanner")}</span>
             </div>
           )}
 
@@ -109,21 +111,34 @@ export default async function ViolationsPage() {
             <EmptyState
               icon={ShieldCheck}
               tone="ok"
-              title="Keine Verstöße erfasst"
-              description="Für den ausgewerteten Zeitraum wurden keine Verstöße gegen die EU-561-Lenk- und Ruhezeiten gefunden."
+              title={t("violations.emptyTitle")}
+              description={t("violations.emptyDescription")}
               className="mx-auto max-w-xl"
             />
           ) : (
             <>
               {/* Severity KPIs */}
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Tile label="Verstöße" value={summary.total} sub="EU 561 gesamt" />
-                <Tile label="Schwere Fälle" value={summary.severe} sub="VSI + MSI" tone="overdue" />
-                <Tile label="Betroffene Fahrer" value={summary.driverCount} sub="mit Verstößen" />
                 <Tile
-                  label="Betroffene Fahrzeuge"
+                  label={t("violations.tileViolations")}
+                  value={summary.total}
+                  sub={t("violations.tileTotal")}
+                />
+                <Tile
+                  label={t("violations.tileSerious")}
+                  value={summary.severe}
+                  sub={t("violations.tileVsiMsi")}
+                  tone="overdue"
+                />
+                <Tile
+                  label={t("violations.tileDrivers")}
+                  value={summary.driverCount}
+                  sub={t("violations.tileDriversSub")}
+                />
+                <Tile
+                  label={t("violations.tileVehicles")}
                   value={summary.vehicleBars.length}
-                  sub="mit Verstößen"
+                  sub={t("violations.tileDriversSub")}
                 />
               </div>
 
@@ -137,7 +152,7 @@ export default async function ViolationsPage() {
                 <SeverityDistribution counts={summary.severityCounts} />
               )}
 
-              <h2 className="mt-2 text-sm font-semibold">Alle Verstöße</h2>
+              <h2 className="mt-2 text-sm font-semibold">{t("violations.allViolations")}</h2>
               {/* Mobile / tablet: stacked cards */}
               <ul className="flex flex-col gap-2 lg:hidden">
                 {violations.map((v) => (
@@ -146,12 +161,16 @@ export default async function ViolationsPage() {
                     className="flex flex-col gap-1.5 rounded-lg border border-border bg-background p-3"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="font-medium">EU 561 · {v.code}</span>
+                      <span className="font-medium">
+                        {t("violations.codePrefix", { code: violationArticle(t, v.code) })}
+                      </span>
                       <StatusChip status={severityToVariant(v.severity)}>
-                        {SEVERITY_CODE[v.severity]} · {SEVERITY_LABEL[v.severity]}
+                        {SEVERITY_CODE[v.severity]} · {severityLabel(t, v.severity)}
                       </StatusChip>
                     </div>
-                    <span className="text-xs text-muted-foreground">{v.description}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {violationDescription(t, v.code, v.description)}
+                    </span>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                       <span className="tabular-nums">{formatDate(v.occurredAt)}</span>
                       <span className="truncate">{driverLabel(v.driver)}</span>
@@ -166,11 +185,11 @@ export default async function ViolationsPage() {
                 <div
                   className={`${ROW} h-9 min-w-[52rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
                 >
-                  <span>Datum</span>
-                  <span>Fahrer</span>
-                  <span>Fahrzeug</span>
-                  <span>Verstoß</span>
-                  <span className="text-right">Schwere</span>
+                  <span>{t("violations.colDate")}</span>
+                  <span>{t("violations.colDriver")}</span>
+                  <span>{t("violations.colVehicle")}</span>
+                  <span>{t("violations.colViolation")}</span>
+                  <span className="text-right">{t("violations.colSeverity")}</span>
                 </div>
 
                 <ul className="divide-y divide-border">
@@ -180,14 +199,16 @@ export default async function ViolationsPage() {
                       <span className="truncate">{driverLabel(v.driver)}</span>
                       <span className="truncate">{vehicleLabel(v.vehicle)}</span>
                       <span className="flex min-w-0 flex-col">
-                        <span className="font-medium">EU 561 · {v.code}</span>
+                        <span className="font-medium">
+                          {t("violations.codePrefix", { code: violationArticle(t, v.code) })}
+                        </span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {v.description}
+                          {violationDescription(t, v.code, v.description)}
                         </span>
                       </span>
                       <span className="flex justify-end">
                         <StatusChip status={severityToVariant(v.severity)}>
-                          {SEVERITY_CODE[v.severity]} · {SEVERITY_LABEL[v.severity]}
+                          {SEVERITY_CODE[v.severity]} · {severityLabel(t, v.severity)}
                         </StatusChip>
                       </span>
                     </li>

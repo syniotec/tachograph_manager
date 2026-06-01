@@ -9,9 +9,12 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useActionState, useRef, useState } from "react";
 import { StatusChip, type StatusChipProps } from "@/components/domain/StatusChip";
 import { Button } from "@/components/ui/button";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
+import type { Translate } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 import {
   uploadTachoFiles,
@@ -32,37 +35,37 @@ interface OutcomeMeta {
 // Map an ingest outcome to its row presentation. A duplicate is a data-quality
 // flag, so it takes amber (incomplete) rather than honey; a clean skip (already
 // on file) is neutral; a parse failure is vermilion (overdue).
-function outcomeMeta(r: UploadFileResult): OutcomeMeta {
+function outcomeMeta(t: Translate, r: UploadFileResult): OutcomeMeta {
   if (r.parseStatus === "ERROR")
     return {
       status: "overdue",
-      label: "Fehler",
+      label: t("upload.outcome.errorTitle"),
       Icon: FileX,
       iconClass: "text-status-overdue",
-      subtitle: "Datei konnte nicht gelesen werden",
+      subtitle: t("upload.outcome.errorDescription"),
     };
   if (!r.created)
     return {
       status: "neutral",
-      label: "Bereits vorhanden",
+      label: t("upload.outcome.duplicateTitle"),
       Icon: FileIcon,
       iconClass: "text-muted-foreground",
-      subtitle: "Identischer Download bereits importiert",
+      subtitle: t("upload.outcome.duplicateDescription"),
     };
   if (r.isProbableDuplicate)
     return {
       status: "incomplete",
-      label: "Mögliches Duplikat",
+      label: t("upload.outcome.probableDuplicateTitle"),
       Icon: Copy,
       iconClass: "text-status-incomplete",
-      subtitle: "Überlappender Zeitraum mit vorheriger Datei",
+      subtitle: t("upload.outcome.probableDuplicateDescription"),
     };
   return {
     status: "ok",
-    label: "Importiert",
+    label: t("upload.outcome.importedTitle"),
     Icon: FileCheck,
     iconClass: "text-status-ok",
-    subtitle: `${r.episodeCount} Fahrten`,
+    subtitle: t("upload.outcome.importedDescription", { count: r.episodeCount }),
   };
 }
 
@@ -78,6 +81,7 @@ interface Picked {
 }
 
 export function UploadForm() {
+  const t = useTranslations();
   const [state, formAction, isPending] = useActionState(
     uploadTachoFiles,
     initialState,
@@ -117,7 +121,7 @@ export function UploadForm() {
       <form action={formAction} className="flex flex-col gap-4">
         <div>
           <span className="mb-1.5 block text-sm font-medium text-foreground">
-            Tachograph-Dateien (.ddd)
+            {t("upload.dropTitle")}
           </span>
           {/* Whole zone is a label, so a click anywhere opens the picker. */}
           <label
@@ -164,26 +168,21 @@ export function UploadForm() {
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium text-foreground">
                 {dragActive ? (
-                  <span className="text-brand">Zum Hochladen loslassen</span>
+                  <span className="text-brand">{t("upload.dropActive")}</span>
                 ) : (
-                  <>
-                    Dateien hierher ziehen oder{" "}
-                    <span className="text-brand underline-offset-2 group-hover:underline">
-                      durchsuchen
-                    </span>
-                  </>
+                  t.rich("upload.dropIdle", {
+                    browse: (chunks) => (
+                      <span className="text-brand underline-offset-2 group-hover:underline">
+                        {chunks}
+                      </span>
+                    ),
+                  })
                 )}
               </span>
-              <span className="text-xs text-muted-foreground">
-                Mehrere .ddd-Dateien möglich
-              </span>
+              <span className="text-xs text-muted-foreground">{t("upload.dropHint")}</span>
             </div>
           </label>
-          <p className="mt-2 text-xs text-muted-foreground">
-            Identische Downloads werden automatisch übersprungen. Der
-            Fristen-Beginn richtet sich nach dem letzten Aktivitätszeitpunkt in
-            der Datei.
-          </p>
+          <p className="mt-2 text-xs text-muted-foreground">{t("upload.fileHint")}</p>
         </div>
 
         {/* Selected, pre-submit. */}
@@ -208,17 +207,17 @@ export function UploadForm() {
 
         {state.error && (
           <p role="alert" className="text-xs text-destructive">
-            {state.error}
+            {t(state.error)}
           </p>
         )}
 
         <div className="flex items-center gap-2">
           <Button type="submit" disabled={isPending || picked.length === 0}>
             {isPending
-              ? "Wird verarbeitet…"
+              ? t("upload.submitBusy")
               : picked.length > 1
-                ? `${picked.length} Dateien hochladen`
-                : "Hochladen"}
+                ? t("upload.submitMany", { count: picked.length })
+                : t("upload.submitIdle")}
           </Button>
           {picked.length > 0 && !isPending && (
             <Button
@@ -229,7 +228,7 @@ export function UploadForm() {
               className="text-muted-foreground"
             >
               <X className="size-4" strokeWidth={2} />
-              Zurücksetzen
+              {t("upload.reset")}
             </Button>
           )}
         </div>
@@ -239,7 +238,7 @@ export function UploadForm() {
           indeterminate state rather than a fabricated percentage. */}
       {isPending && picked.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Verarbeitung</h2>
+          <h2 className="text-sm font-semibold text-foreground">{t("upload.processing")}</h2>
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
             {picked.map((f) => (
               <li key={f.name} className="flex flex-col gap-2 px-4 py-3">
@@ -248,7 +247,9 @@ export function UploadForm() {
                     <FileDigit className="size-4 shrink-0 text-muted-foreground" strokeWidth={2} />
                     <span className="truncate text-sm text-foreground">{f.name}</span>
                   </div>
-                  <span className="shrink-0 text-2xs text-muted-foreground">Wird verarbeitet…</span>
+                  <span className="shrink-0 text-2xs text-muted-foreground">
+                    {t("upload.processingActive")}
+                  </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div className="h-full w-1/3 animate-pulse rounded-full bg-brand" />
@@ -262,10 +263,13 @@ export function UploadForm() {
       {/* Final outcomes. */}
       {showResults && state.results!.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-foreground">Ergebnis</h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-sm font-semibold text-foreground">{t("upload.result")}</h2>
+            <InfoTooltip text={t("upload.duplicateTooltip")} />
+          </div>
           <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-background">
             {state.results!.map((r, i) => {
-              const o = outcomeMeta(r);
+              const o = outcomeMeta(t, r);
               return (
                 <li
                   key={`${r.originalName}-${i}`}

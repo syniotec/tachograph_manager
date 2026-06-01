@@ -2,14 +2,9 @@
 
 import { Menu } from "@base-ui/react/menu";
 import { LogOut } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { logout } from "@/lib/auth/actions";
 import type { Role } from "@/lib/auth/roles";
-
-const ROLE_LABEL: Record<Role, string> = {
-  ADMIN: "Administrator",
-  FLEET_MANAGER: "Fuhrparkleiter",
-  DISPATCHER: "Disponent",
-};
 
 // Account avatar in the header. Click opens a dropdown (Base UI Menu, portalled)
 // with the signed-in identity and the logout action. Visible on every breakpoint,
@@ -21,10 +16,11 @@ export function AccountMenu({
   initials: string;
   role: Role;
 }) {
+  const t = useTranslations();
   return (
     <Menu.Root>
       <Menu.Trigger
-        aria-label="Konto"
+        aria-label={t("account.account")}
         className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-2xs font-semibold text-white outline-none transition-opacity hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50 data-[popup-open]:ring-3 data-[popup-open]:ring-ring/50"
       >
         {initials}
@@ -41,7 +37,7 @@ export function AccountMenu({
                   {initials}
                 </p>
                 <p className="text-2xs text-muted-foreground">
-                  {ROLE_LABEL[role]}
+                  {t(`account.role.${role}`)}
                 </p>
               </div>
             </div>
@@ -53,7 +49,7 @@ export function AccountMenu({
               className="flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground outline-none data-[highlighted]:bg-muted"
             >
               <LogOut className="size-4 shrink-0" strokeWidth={2} />
-              Abmelden
+              {t("account.signOut")}
             </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>

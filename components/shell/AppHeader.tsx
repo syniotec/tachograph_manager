@@ -1,39 +1,48 @@
 import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { getSessionCompanyId, getSessionRole } from "@/lib/auth/session";
 import { getCommandVehicles } from "@/lib/command/queries";
 import { getNotifications } from "@/lib/notifications/queries";
 import { AccountMenu } from "./AccountMenu";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
 import { HeaderActions } from "./HeaderActions";
-import { MobileNav } from "./MobileNav";
 
 interface AppHeaderProps {
   title: string;
+  /** Short explanation of the page, shown via an info affordance by the title. */
+  tooltip?: string;
   breadcrumb?: Crumb[];
   /** Display initials for the account avatar, e.g. "M.M." */
   initials?: string;
 }
 
-export async function AppHeader({ title, breadcrumb, initials = "M.M." }: AppHeaderProps) {
+export async function AppHeader({
+  title,
+  tooltip,
+  breadcrumb,
+  initials = "M.M.",
+}: AppHeaderProps) {
   const [t, role, companyId] = await Promise.all([
     getTranslations(),
     getSessionRole(),
     getSessionCompanyId(),
   ]);
   const [notifications, vehicles] = await Promise.all([
-    getNotifications(companyId),
+    getNotifications(companyId, t),
     getCommandVehicles(companyId),
   ]);
 
   return (
     <header className="relative flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-4">
       <div className="flex min-w-0 items-center gap-2">
-        <MobileNav role={role} />
         <div className="flex min-w-0 flex-col gap-0.5">
           {breadcrumb && breadcrumb.length > 0 && <Breadcrumb items={breadcrumb} />}
-          <h1 className="truncate text-base font-semibold text-foreground">{title}</h1>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <h1 className="truncate text-base font-semibold text-foreground">{title}</h1>
+            {tooltip && <InfoTooltip text={tooltip} />}
+          </div>
         </div>
       </div>
 

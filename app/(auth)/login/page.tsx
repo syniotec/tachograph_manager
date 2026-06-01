@@ -34,7 +34,7 @@ export default async function LoginPage() {
 
         <p className="flex items-center gap-2 text-xs text-sidebar-foreground">
           <ShieldCheck className="size-4 shrink-0" strokeWidth={2} />
-          EU 561 · §57b · DSGVO-konform
+          {tAuth("compliance")}
         </p>
 
         {/* Ghosted oversized wordmark, bottom-right flourish. */}

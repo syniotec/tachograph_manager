@@ -13,23 +13,23 @@ const ROW =
   "grid grid-cols-[7rem_minmax(8rem,1fr)_11rem_8rem_5rem] items-center gap-3 px-3";
 
 export default async function VehiclesPage() {
-  const t = await getTranslations("nav");
+  const t = await getTranslations();
   const companyId = await getSessionCompanyId();
   const vehicles = await listVehicles(companyId);
 
   return (
     <>
-      <AppHeader title={t("vehicles")} />
+      <AppHeader title={t("nav.vehicles")} tooltip={t("vehicles.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         {vehicles.length === 0 ? (
           <EmptyState
             icon={Truck}
-            title="Noch keine Fahrzeuge"
-            description="Fahrzeuge werden automatisch aus den Gerätedaten importierter Tachograph-Dateien angelegt."
+            title={t("vehicles.emptyTitle")}
+            description={t("vehicles.emptyDescription")}
             action={
               <Link href="/upload" className={buttonVariants({ size: "sm" })}>
                 <FileUp className="size-4" />
-                Datei hochladen
+                {t("vehicles.uploadFile")}
               </Link>
             }
             className="mx-auto max-w-xl"
@@ -46,7 +46,7 @@ export default async function VehiclesPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-medium">{vehicleLabel(v)}</span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {v.sessionCount} Fahrten
+                      {t("vehicles.tripCount", { count: v.sessionCount })}
                     </span>
                   </div>
                   {v.manufacturer && (
@@ -57,7 +57,7 @@ export default async function VehiclesPage() {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                     <span className="tabular-nums">{v.vuSerial ?? "—"}</span>
                     <span>
-                      §57b:{" "}
+                      {t("vehicles.calibrationPrefix")}{" "}
                       <span className="tabular-nums">
                         {v.calibrationDate57b ? formatDate(v.calibrationDate57b) : "—"}
                       </span>
@@ -72,11 +72,11 @@ export default async function VehiclesPage() {
               <div
                 className={`${ROW} h-9 min-w-[48rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
               >
-                <span>Kennzeichen</span>
-                <span>Hersteller</span>
-                <span>VU-Seriennummer</span>
-                <span>§57b-Prüfung</span>
-                <span className="text-right">Fahrten</span>
+                <span>{t("vehicles.colRegistration")}</span>
+                <span>{t("vehicles.colManufacturer")}</span>
+                <span>{t("vehicles.colVuSerial")}</span>
+                <span>{t("vehicles.col57b")}</span>
+                <span className="text-right">{t("vehicles.colTrips")}</span>
               </div>
 
               <ul className="divide-y divide-border">

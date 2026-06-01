@@ -1,9 +1,10 @@
 import type { DeadlineType } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 import { daysUntil } from "@/lib/deadlines/compute";
-import { DEADLINE_TYPE_LABEL } from "@/lib/deadlines/labels";
+import { deadlineTypeLabel } from "@/lib/deadlines/labels";
 import { listDeadlines } from "@/lib/deadlines/queries";
 import { formatDate } from "@/lib/format";
+import type { Translate } from "@/lib/i18n/config";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { listSessions } from "@/lib/sessions/queries";
 
@@ -42,23 +43,26 @@ const DEADLINE_ICON: Record<DeadlineType, NotificationIcon> = {
   CALIBRATION_57B: "wrench",
 };
 
-// "vor 7 Tagen" / "heute fällig" — `days` is the (negative) countdown to a past
-// due date, so we report the elapsed magnitude.
-function overdueText(days: number): string {
+// Relative phrase for a past due date — `days` is the (negative) countdown, so
+// we report the elapsed magnitude.
+function overdueText(t: Translate, days: number): string {
   const n = Math.abs(days);
-  if (n === 0) return "heute fällig";
-  return `vor ${n} ${n === 1 ? "Tag" : "Tagen"}`;
+  if (n === 0) return t("countdown.dueToday");
+  return t("countdown.daysAgo", { days: n });
 }
 
-function dueSoonText(days: number): string {
-  if (days <= 0) return "heute fällig";
-  return `noch ${days} ${days === 1 ? "Tag" : "Tage"}`;
+function dueSoonText(t: Translate, days: number): string {
+  if (days <= 0) return t("countdown.dueToday");
+  return t("countdown.daysLeft", { days });
 }
 
 // Everything here is derived from real rows — non-OK compliance deadlines, the
 // most recent overspeed sessions, and the latest successful import. No synthetic
 // notifications: an empty fleet produces an empty feed.
-export async function getNotifications(companyId: number): Promise<NotificationFeed> {
+export async function getNotifications(
+  companyId: number,
+  t: Translate,
+): Promise<NotificationFeed> {
   const now = new Date();
   const [deadlines, sessions, latestFile] = await Promise.all([
     listDeadlines(companyId),
@@ -80,7 +84,7 @@ export async function getNotifications(companyId: number): Promise<NotificationF
   // Worst-first compliance gaps (listDeadlines already ranks them); cap so the
   // dropdown stays scannable.
   for (const d of deadlines.filter((x) => x.status !== "OK").slice(0, 5)) {
-    const label = DEADLINE_TYPE_LABEL[d.type];
+    const label = deadlineTypeLabel(t, d.type);
     const subject = d.driver ? driverLabel(d.driver) : vehicleLabel(d.vehicle);
     let tone: NotificationTone;
     let title: string;
@@ -88,16 +92,22 @@ export async function getNotifications(companyId: number): Promise<NotificationF
 
     if (d.status === "OVERDUE" && d.nextDueAt) {
       tone = "overdue";
-      title = `${label} überfällig`;
-      meta = `Fällig war ${formatDate(d.nextDueAt)} · ${overdueText(daysUntil(d.nextDueAt, now))}`;
+      title = t("notifications.overdueTitle", { label });
+      meta = t("notifications.metaWasDue", {
+        date: formatDate(d.nextDueAt),
+        rel: overdueText(t, daysUntil(d.nextDueAt, now)),
+      });
     } else if (d.status === "WARNING" && d.nextDueAt) {
       tone = "pending";
-      title = `${label} bald fällig`;
-      meta = `Fällig am ${formatDate(d.nextDueAt)} · ${dueSoonText(daysUntil(d.nextDueAt, now))}`;
+      title = t("notifications.dueSoonTitle", { label });
+      meta = t("notifications.metaDueOn", {
+        date: formatDate(d.nextDueAt),
+        rel: dueSoonText(t, daysUntil(d.nextDueAt, now)),
+      });
     } else {
       tone = "incomplete";
-      title = `${label}: Datum fehlt`;
-      meta = "Prüfdatum erfassen, um die Frist zu berechnen";
+      title = t("notifications.missingDateTitle", { label });
+      meta = t("notifications.metaRecordDate");
     }
 
     items.push({
@@ -118,7 +128,7 @@ export async function getNotifications(companyId: number): Promise<NotificationF
       id: `overspeed-${s.id}`,
       tone: "overdue",
       icon: "gauge",
-      title: "Neue Überschreitung",
+      title: t("notifications.newOverspeed"),
       subject: vehicleLabel(s.vehicle),
       meta: `${s.maxSpeedKmh} km/h · ${formatDate(s.startedAt)}`,
       href: `/sessions/${s.id}`,
@@ -132,8 +142,8 @@ export async function getNotifications(companyId: number): Promise<NotificationF
       id: `import-${latestFile.id}`,
       tone: "ok",
       icon: "file-check",
-      title: "Import abgeschlossen",
-      subject: `${latestFile._count.sessions} Fahrten`,
+      title: t("notifications.importComplete"),
+      subject: t("notifications.tripCount", { count: latestFile._count.sessions }),
       meta: `${latestFile.originalName} · ${formatDate(latestFile.uploadedAt)}`,
       href: "/sessions",
       unread: false,

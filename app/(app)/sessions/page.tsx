@@ -16,25 +16,25 @@ function requestNowMs(): number {
 }
 
 export default async function SessionsPage() {
-  const t = await getTranslations("nav");
+  const t = await getTranslations();
   const companyId = await getSessionCompanyId();
   const sessions = await listSessions(companyId);
   const nowMs = requestNowMs();
 
   return (
     <>
-      <AppHeader title={t("sessions")} />
+      <AppHeader title={t("nav.sessions")} tooltip={t("sessions.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <div className="mx-auto w-full max-w-5xl">
           {sessions.length === 0 ? (
             <EmptyState
               icon={Route}
-              title="Noch keine Fahrten erfasst"
-              description="Laden Sie eine Tachograph-Datei (.ddd) hoch, um Fahrten, Geschwindigkeitsverläufe und Überschreitungen auszuwerten."
+              title={t("sessions.emptyTitle")}
+              description={t("sessions.emptyDescription")}
               action={
                 <Link href="/upload" className={buttonVariants({ size: "sm" })}>
                   <FileUp className="size-4" />
-                  Datei hochladen
+                  {t("sessions.uploadFile")}
                 </Link>
               }
               className="mx-auto max-w-xl"

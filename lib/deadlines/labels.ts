@@ -1,17 +1,13 @@
 import type { DeadlineStatus, DeadlineType } from "@prisma/client";
+import type { Translate } from "@/lib/i18n/config";
 
-// German labels for the deadlines table. §57b is the German road-safety
+// Localised labels for the deadlines table. §57b is the German road-safety
 // inspection (Fahrzeuguntersuchung nach §57b StVZO); the others are the
 // tachograph download obligations.
-export const DEADLINE_TYPE_LABEL: Record<DeadlineType, string> = {
-  DRIVER_CARD_DOWNLOAD: "Fahrerkarte-Download",
-  VEHICLE_MASS_STORAGE: "Massenspeicher-Download",
-  CALIBRATION_57B: "§57b-Prüfung",
-};
+export function deadlineTypeLabel(t: Translate, type: DeadlineType): string {
+  return t(`labels.deadlineType.${type}`);
+}
 
-export const DEADLINE_STATUS_LABEL: Record<DeadlineStatus, string> = {
-  OK: "OK",
-  WARNING: "Bald fällig",
-  OVERDUE: "Überfällig",
-  INCOMPLETE: "Unvollständig",
-};
+export function deadlineStatusLabel(t: Translate, status: DeadlineStatus): string {
+  return t(`labels.deadlineStatus.${status}`);
+}

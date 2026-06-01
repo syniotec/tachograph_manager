@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
+import de from "@/messages/de.json";
+import type { Translate } from "@/lib/i18n/config";
 import { deadlinesToCsv, escapeCsv } from "./csv";
 import type { DeadlineRow } from "./queries";
+
+// Resolve dotted keys against the German catalog so the CSV reflects the
+// default-locale export an operator actually downloads.
+const t: Translate = (key) =>
+  key.split(".").reduce<unknown>((o, p) => (o as Record<string, unknown>)?.[p], de) as string;
 
 function row(over: Partial<DeadlineRow>): DeadlineRow {
   return {
@@ -32,20 +39,20 @@ describe("escapeCsv", () => {
 
 describe("deadlinesToCsv", () => {
   it("starts with a UTF-8 BOM and the German header", () => {
-    const csv = deadlinesToCsv([]);
+    const csv = deadlinesToCsv(t, []);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
-    expect(csv.slice(1)).toBe("Typ;Bezug;Basis;Fällig am;Status\r\n");
+    expect(csv.slice(1)).toBe("Typ;Bezug;Basis;Fällig;Status\r\n");
   });
 
   it("serialises a driver-card row with formatted dates", () => {
-    const csv = deadlinesToCsv([row({})]);
+    const csv = deadlinesToCsv(t, [row({})]);
     const lines = csv.slice(1).split("\r\n");
-    expect(lines[0]).toBe("Typ;Bezug;Basis;Fällig am;Status");
+    expect(lines[0]).toBe("Typ;Bezug;Basis;Fällig;Status");
     expect(lines[1]).toBe("Fahrerkarte-Download;Gerd Walter;28.05.2026;25.06.2026;OK");
   });
 
   it("leaves basis and due empty for an INCOMPLETE §57b row", () => {
-    const csv = deadlinesToCsv([
+    const csv = deadlinesToCsv(t, [
       row({
         type: "CALIBRATION_57B",
         status: "INCOMPLETE",
@@ -62,7 +69,7 @@ describe("deadlinesToCsv", () => {
   });
 
   it("quotes a subject containing the separator", () => {
-    const csv = deadlinesToCsv([
+    const csv = deadlinesToCsv(t, [
       row({
         driverId: null,
         driver: null,
