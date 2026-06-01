@@ -23,8 +23,16 @@ const dateTimeFmt = new Intl.DateTimeFormat("de-DE", {
   minute: "2-digit",
 });
 
+const timeSecFmt = new Intl.DateTimeFormat("de-DE", {
+  timeZone: "UTC",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+
 export const formatDate = (d: Date): string => dateFmt.format(d);
 export const formatTime = (d: Date): string => timeFmt.format(d);
+export const formatTimeSec = (d: Date): string => timeSecFmt.format(d);
 export const formatDateTime = (d: Date): string => dateTimeFmt.format(d);
 
 // Seconds → "1 Std. 23 Min." / "23 Min." (German fleet shorthand).

@@ -1,8 +1,12 @@
-import { Bell, LayoutGrid, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Button } from "@/components/ui/button";
-import { getSessionRole } from "@/lib/auth/session";
+import { getSessionCompanyId, getSessionRole } from "@/lib/auth/session";
+import { getCommandVehicles } from "@/lib/command/queries";
+import { getNotifications } from "@/lib/notifications/queries";
+import { AccountMenu } from "./AccountMenu";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
+import { HeaderActions } from "./HeaderActions";
 import { MobileNav } from "./MobileNav";
 
 interface AppHeaderProps {
@@ -13,7 +17,15 @@ interface AppHeaderProps {
 }
 
 export async function AppHeader({ title, breadcrumb, initials = "M.M." }: AppHeaderProps) {
-  const [t, role] = await Promise.all([getTranslations(), getSessionRole()]);
+  const [t, role, companyId] = await Promise.all([
+    getTranslations(),
+    getSessionRole(),
+    getSessionCompanyId(),
+  ]);
+  const [notifications, vehicles] = await Promise.all([
+    getNotifications(companyId),
+    getCommandVehicles(companyId),
+  ]);
 
   return (
     <header className="relative flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3 sm:px-4">
@@ -39,24 +51,8 @@ export async function AppHeader({ title, breadcrumb, initials = "M.M." }: AppHea
           <Plus className="size-4" strokeWidth={2.5} />
           <span className="hidden sm:inline">{t("common.create")}</span>
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Benachrichtigungen"
-          className="hidden sm:inline-flex"
-        >
-          <Bell className="size-4.5" strokeWidth={2} />
-        </Button>
-        <Button variant="ghost" size="icon" aria-label="Menü">
-          <LayoutGrid className="size-4.5" strokeWidth={2} />
-        </Button>
-        <button
-          type="button"
-          aria-label="Konto"
-          className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-2xs font-semibold text-white"
-        >
-          {initials}
-        </button>
+        <HeaderActions notifications={notifications} vehicles={vehicles} role={role} />
+        <AccountMenu initials={initials} role={role} />
       </div>
     </header>
   );

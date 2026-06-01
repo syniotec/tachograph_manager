@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · Fahrten</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        sidebar: { DEFAULT: "#151515", foreground: "#a7b0b3", accent: "#343434" },
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+  <style>
+    .tnum, th, td, time { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #e1e1e1; border-radius: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+  <script src="sam.js"></script>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="flex h-screen w-screen overflow-hidden">
+    <div data-sam-rail data-sam-active="sessions"></div>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div data-sam-header data-title="Fahrten" data-crumb="Geschwindigkeit & Aktivität|Fahrten"></div>
+      <main class="min-h-0 flex-1 overflow-auto bg-[#fafafa] p-4 md:p-6">
+        <div class="mx-auto flex max-w-5xl flex-col gap-4">
+
+          <!-- Toolbar -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"></i>
+              <input type="text" placeholder="Fahrzeug oder Fahrer suchen…" class="h-8 w-56 rounded-lg border border-border bg-white pl-8 pr-3 text-xs outline-none placeholder:text-muted-foreground focus:border-brand/50 focus:ring-2 focus:ring-brand/10" />
+            </div>
+            <div class="inline-flex items-center rounded-lg border border-border bg-white p-0.5 text-xs">
+              <button class="cursor-pointer rounded-md bg-ink px-2.5 py-1 font-medium text-white">Alle</button>
+              <button class="cursor-pointer rounded-md px-2.5 py-1 font-medium text-muted-foreground transition-colors hover:text-foreground">Überschreitung</button>
+              <button class="cursor-pointer rounded-md px-2.5 py-1 font-medium text-muted-foreground transition-colors hover:text-foreground">OK</button>
+            </div>
+            <button class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-medium transition-colors hover:bg-muted">
+              <i data-lucide="calendar" class="size-3.5 text-muted-foreground"></i> Letzte 7 Tage <i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i></button>
+            <button class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-medium transition-colors hover:bg-muted">
+              <i data-lucide="truck" class="size-3.5 text-muted-foreground"></i> Fahrzeug <i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i></button>
+            <span class="ml-auto text-xs text-muted-foreground"><span class="font-medium text-foreground tnum">318</span> Fahrten · <span class="font-medium text-status-overdue tnum">4</span> mit Überschreitung</span>
+          </div>
+
+          <!-- Table -->
+          <div class="overflow-hidden rounded-xl border border-border bg-white">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border bg-muted/40 text-left text-2xs uppercase tracking-wide text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Bezug</th>
+                  <th class="px-4 py-2.5 font-medium">Datum</th>
+                  <th class="px-4 py-2.5 font-medium">Zeitraum</th>
+                  <th class="px-4 py-2.5 text-right font-medium">Dauer</th>
+                  <th class="px-4 py-2.5 text-right font-medium">Ø km/h</th>
+                  <th class="px-4 py-2.5 text-right font-medium">Max km/h</th>
+                  <th class="px-4 py-2.5 font-medium">Status</th>
+                  <th class="w-8 px-4 py-2.5"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40" onclick="location.href='speed-activity.html'">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">MH 54</span><span class="text-xs text-muted-foreground">Gerd Walter</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">28.05.2026</td>
+                  <td class="px-4 py-3 tnum">07:06–08:06</td>
+                  <td class="px-4 py-3 text-right tnum">60 Min</td>
+                  <td class="px-4 py-3 text-right tnum">61</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-overdue tnum">104</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue"><span class="size-1.5 rounded-full bg-current"></span> Überschreitung</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">B-FR 2031</span><span class="text-xs text-muted-foreground">Petra Klein</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">28.05.2026</td>
+                  <td class="px-4 py-3 tnum">05:00–05:47</td>
+                  <td class="px-4 py-3 text-right tnum">47 Min</td>
+                  <td class="px-4 py-3 text-right tnum">44</td>
+                  <td class="px-4 py-3 text-right tnum">88</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> OK</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">MH 54</span><span class="text-xs text-muted-foreground">Gerd Walter</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">27.05.2026</td>
+                  <td class="px-4 py-3 tnum">12:59–13:14</td>
+                  <td class="px-4 py-3 text-right tnum">15 Min</td>
+                  <td class="px-4 py-3 text-right tnum">38</td>
+                  <td class="px-4 py-3 text-right tnum">62</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> OK</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">B-FR 2031</span><span class="text-xs text-muted-foreground">Petra Klein</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">27.05.2026</td>
+                  <td class="px-4 py-3 tnum">08:12–09:30</td>
+                  <td class="px-4 py-3 text-right tnum">78 Min</td>
+                  <td class="px-4 py-3 text-right tnum">67</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-overdue tnum">96</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue"><span class="size-1.5 rounded-full bg-current"></span> Überschreitung</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+
+                <!-- possible overlap / duplicate -->
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">MH 54</span><span class="text-xs text-muted-foreground">Klaus Berger</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">27.05.2026</td>
+                  <td class="px-4 py-3 tnum">06:40–07:25</td>
+                  <td class="px-4 py-3 text-right tnum">45 Min</td>
+                  <td class="px-4 py-3 text-right tnum">52</td>
+                  <td class="px-4 py-3 text-right tnum">84</td>
+                  <td class="px-4 py-3">
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      <span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> OK</span>
+                      <span title="Zeitlicher Überlappung mit einer anderen Datei – mögliches Duplikat" class="inline-flex items-center gap-1 rounded-full bg-status-incomplete/12 px-2 py-0.5 text-2xs font-medium text-status-incomplete"><i data-lucide="copy" class="size-3"></i> Überlappung</span>
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">B-FR 2031</span><span class="text-xs text-muted-foreground">Petra Klein</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">26.05.2026</td>
+                  <td class="px-4 py-3 tnum">14:05–15:10</td>
+                  <td class="px-4 py-3 text-right tnum">65 Min</td>
+                  <td class="px-4 py-3 text-right tnum">58</td>
+                  <td class="px-4 py-3 text-right tnum">89</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> OK</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">MH 54</span><span class="text-xs text-muted-foreground">Gerd Walter</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">26.05.2026</td>
+                  <td class="px-4 py-3 tnum">09:00–09:42</td>
+                  <td class="px-4 py-3 text-right tnum">42 Min</td>
+                  <td class="px-4 py-3 text-right tnum">49</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-overdue tnum">91</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue"><span class="size-1.5 rounded-full bg-current"></span> Überschreitung</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">B-FR 2031</span><span class="text-xs text-muted-foreground">Klaus Berger</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">25.05.2026</td>
+                  <td class="px-4 py-3 tnum">16:20–17:00</td>
+                  <td class="px-4 py-3 text-right tnum">40 Min</td>
+                  <td class="px-4 py-3 text-right tnum">41</td>
+                  <td class="px-4 py-3 text-right tnum">79</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> OK</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

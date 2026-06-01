@@ -1,6 +1,9 @@
+import { FileUp, Users } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { EmptyState } from "@/components/domain/EmptyState";
 import { AppHeader } from "@/components/shell/AppHeader";
+import { buttonVariants } from "@/components/ui/button";
 import { getSessionCompanyId } from "@/lib/auth/session";
 import { listDrivers } from "@/lib/drivers/queries";
 import { formatDate } from "@/lib/format";
@@ -30,13 +33,18 @@ export default async function DriversPage() {
       <AppHeader title={t("drivers")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         {drivers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Noch keine Fahrer.{" "}
-            <Link href="/upload" className="text-primary hover:underline">
-              Tachograph-Datei hochladen
-            </Link>
-            , um Fahrer anzulegen.
-          </p>
+          <EmptyState
+            icon={Users}
+            title="Noch keine Fahrer"
+            description="Fahrer werden automatisch aus den Fahrerkarten importierter Tachograph-Dateien angelegt."
+            action={
+              <Link href="/upload" className={buttonVariants({ size: "sm" })}>
+                <FileUp className="size-4" />
+                Datei hochladen
+              </Link>
+            }
+            className="mx-auto max-w-xl"
+          />
         ) : (
           <>
             {/* Mobile / tablet: stacked cards */}

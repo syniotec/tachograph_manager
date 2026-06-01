@@ -4,13 +4,44 @@ import Link from "next/link";
 import { StatusChip, deadlineStatusToVariant } from "@/components/domain/StatusChip";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { getSessionCompanyId } from "@/lib/auth/session";
-import { getDashboardStats } from "@/lib/dashboard/queries";
+import { getDashboardStats, getSessionWeekdayCounts } from "@/lib/dashboard/queries";
+import { daysUntil } from "@/lib/deadlines/compute";
 import { DEADLINE_STATUS_LABEL, DEADLINE_TYPE_LABEL } from "@/lib/deadlines/labels";
 import { type DeadlineRow, listDeadlines } from "@/lib/deadlines/queries";
 import { formatDate, formatTime } from "@/lib/format";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { listSessions } from "@/lib/sessions/queries";
 import { cn } from "@/lib/utils";
+import {
+  DeadlineDonut,
+  type NextCardDeadlineInfo,
+  NextCardDeadline,
+  WeekdayBars,
+} from "./DashboardCharts";
+
+// Request-time clock read, isolated from the component body so the countdown
+// "now" is captured once per request and passed down as a stable value (keeping
+// the purity lint happy and server/client render in agreement).
+function requestNow(): Date {
+  return new Date();
+}
+
+// The soonest upcoming driver-card download is the headline "Nächste Kartenfrist".
+// listDeadlines is already sorted soonest-due within a status, but we need the
+// chronologically-nearest card across all statuses, so re-pick explicitly.
+function nextCardDeadline(deadlines: DeadlineRow[], now: Date): NextCardDeadlineInfo | null {
+  const candidates = deadlines
+    .filter((d) => d.type === "DRIVER_CARD_DOWNLOAD" && d.nextDueAt)
+    .sort((a, b) => a.nextDueAt!.getTime() - b.nextDueAt!.getTime());
+  const next = candidates[0];
+  if (!next?.nextDueAt) return null;
+  return {
+    dueAt: next.nextDueAt,
+    subject: next.driver ? driverLabel(next.driver) : vehicleLabel(next.vehicle),
+    status: next.status,
+    daysRemaining: daysUntil(next.nextDueAt, now),
+  };
+}
 
 type Tone = "overdue" | "pending" | "incomplete" | "neutral";
 
@@ -88,21 +119,23 @@ export default async function DashboardPage() {
   const t = await getTranslations("nav");
   const companyId = await getSessionCompanyId();
 
-  const [stats, deadlines, recent] = await Promise.all([
+  const [stats, deadlines, recent, weekdayCounts] = await Promise.all([
     getDashboardStats(companyId),
     listDeadlines(companyId),
     listSessions(companyId, 5),
+    getSessionWeekdayCounts(companyId),
   ]);
 
   // listDeadlines is already worst-first; the non-OK rows are exactly what needs
   // a human's attention.
   const attention = deadlines.filter((d) => d.status !== "OK");
+  const nextCard = nextCardDeadline(deadlines, requestNow());
 
   return (
     <>
       <AppHeader title={t("dashboard")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
-        <div className="mx-auto flex max-w-5xl flex-col gap-4">
+        <div className="mx-auto flex max-w-6xl flex-col gap-4">
           {/* Compliance tiles */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Tile
@@ -141,6 +174,13 @@ export default async function DashboardPage() {
             <MiniStat label="Fahrer" value={stats.drivers} />
             <MiniStat label="Dateien" value={stats.files} />
             <MiniStat label="Fahrten" value={stats.sessions} />
+          </div>
+
+          {/* Charts row */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <DeadlineDonut counts={stats.deadlines} />
+            <WeekdayBars counts={weekdayCounts} />
+            <NextCardDeadline info={nextCard} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

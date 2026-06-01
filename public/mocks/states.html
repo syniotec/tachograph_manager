@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · Zustände</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        sidebar: { DEFAULT: "#151515", foreground: "#a7b0b3", accent: "#343434" },
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+  <style>
+    .tnum, th, td, time { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #e1e1e1; border-radius: 6px; }
+    @keyframes sam-pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+    .sk { background:#ececec; border-radius:6px; animation: sam-pulse 1.4s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce){ .sk { animation:none } }
+  </style>
+  <script src="sam.js"></script>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="flex h-screen w-screen overflow-hidden">
+    <div data-sam-rail data-sam-active="sessions"></div>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div data-sam-header data-title="Zustände" data-crumb="Design|Lade-, Leer- & Fehlerzustände"></div>
+      <main class="min-h-0 flex-1 overflow-auto bg-[#fafafa] p-4 md:p-6">
+        <div class="mx-auto flex max-w-5xl flex-col gap-8">
+
+          <!-- 1 · Skeleton loading -->
+          <section>
+            <h2 class="mb-3 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">1 · Ladezustand (Skeleton)</h2>
+
+            <!-- KPI tile skeletons -->
+            <div class="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div class="flex flex-col gap-2 rounded-lg border border-border bg-white p-4">
+                <div class="sk h-2.5 w-16"></div><div class="sk h-7 w-10"></div><div class="sk h-2 w-12"></div>
+              </div>
+              <div class="flex flex-col gap-2 rounded-lg border border-border bg-white p-4">
+                <div class="sk h-2.5 w-16"></div><div class="sk h-7 w-10"></div><div class="sk h-2 w-12"></div>
+              </div>
+              <div class="flex flex-col gap-2 rounded-lg border border-border bg-white p-4">
+                <div class="sk h-2.5 w-16"></div><div class="sk h-7 w-10"></div><div class="sk h-2 w-12"></div>
+              </div>
+              <div class="flex flex-col gap-2 rounded-lg border border-border bg-white p-4">
+                <div class="sk h-2.5 w-16"></div><div class="sk h-7 w-10"></div><div class="sk h-2 w-12"></div>
+              </div>
+            </div>
+
+            <!-- table skeleton -->
+            <div class="overflow-hidden rounded-lg border border-border bg-white">
+              <div class="flex h-9 items-center gap-3 border-b border-border bg-muted/40 px-3">
+                <div class="sk h-2 w-20"></div><div class="sk h-2 w-16"></div><div class="sk h-2 w-24"></div>
+                <div class="ml-auto sk h-2 w-12"></div>
+              </div>
+              <ul class="divide-y divide-border">
+                <li class="flex h-12 items-center gap-3 px-3"><div class="sk h-2.5 w-20"></div><div class="sk h-2.5 w-14"></div><div class="sk h-2.5 w-40"></div><div class="ml-auto sk h-5 w-16 rounded-full"></div></li>
+                <li class="flex h-12 items-center gap-3 px-3"><div class="sk h-2.5 w-24"></div><div class="sk h-2.5 w-14"></div><div class="sk h-2.5 w-32"></div><div class="ml-auto sk h-5 w-16 rounded-full"></div></li>
+                <li class="flex h-12 items-center gap-3 px-3"><div class="sk h-2.5 w-16"></div><div class="sk h-2.5 w-14"></div><div class="sk h-2.5 w-44"></div><div class="ml-auto sk h-5 w-16 rounded-full"></div></li>
+                <li class="flex h-12 items-center gap-3 px-3"><div class="sk h-2.5 w-20"></div><div class="sk h-2.5 w-14"></div><div class="sk h-2.5 w-36"></div><div class="ml-auto sk h-5 w-16 rounded-full"></div></li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- 2 · Empty states -->
+          <section>
+            <h2 class="mb-3 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">2 · Leerzustand</h2>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+
+              <div class="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-white px-6 py-12 text-center">
+                <span class="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground"><i data-lucide="file-up" class="size-6"></i></span>
+                <div class="flex flex-col gap-1">
+                  <span class="text-sm font-semibold">Noch keine Fahrten erfasst</span>
+                  <span class="max-w-xs text-xs text-muted-foreground">Laden Sie eine Tachograph-Datei hoch, um Fahrten, Fristen und Geschwindigkeitsverläufe zu sehen.</span>
+                </div>
+                <button class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-medium text-white transition-colors hover:bg-brand/90"><i data-lucide="upload" class="size-4"></i> Datei hochladen</button>
+              </div>
+
+              <div class="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-white px-6 py-12 text-center">
+                <span class="grid size-12 place-items-center rounded-full bg-status-ok/12 text-status-ok"><i data-lucide="check-check" class="size-6"></i></span>
+                <div class="flex flex-col gap-1">
+                  <span class="text-sm font-semibold">Alle Fristen aktuell</span>
+                  <span class="max-w-xs text-xs text-muted-foreground">Kein Handlungsbedarf. Die nächste Frist wird angezeigt, sobald sie sich nähert.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3 · Error + 404 -->
+          <section>
+            <h2 class="mb-3 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">3 · Fehler &amp; 404</h2>
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+
+              <div class="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-white px-6 py-12 text-center">
+                <span class="grid size-12 place-items-center rounded-full bg-status-overdue/12 text-status-overdue"><i data-lucide="triangle-alert" class="size-6"></i></span>
+                <div class="flex flex-col gap-1">
+                  <span class="text-sm font-semibold">Etwas ist schiefgelaufen</span>
+                  <span class="max-w-xs text-xs text-muted-foreground">Die Daten konnten nicht geladen werden. Bitte versuchen Sie es erneut.</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-medium text-white transition-colors hover:bg-brand/90"><i data-lucide="rotate-cw" class="size-4"></i> Erneut versuchen</button>
+                  <button class="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border bg-white px-3 text-sm font-medium transition-colors hover:bg-muted">Support</button>
+                </div>
+              </div>
+
+              <div class="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-white px-6 py-12 text-center">
+                <span class="text-4xl font-bold tracking-tight text-brand tnum">404</span>
+                <div class="flex flex-col gap-1">
+                  <span class="text-sm font-semibold">Seite nicht gefunden</span>
+                  <span class="max-w-xs text-xs text-muted-foreground">Diese Fahrt oder Seite existiert nicht oder wurde verschoben.</span>
+                </div>
+                <button class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white px-3 text-sm font-medium transition-colors hover:bg-muted"><i data-lucide="arrow-left" class="size-4"></i> Zum Dashboard</button>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        sidebar: { DEFAULT: "#151515", foreground: "#a7b0b3", accent: "#343434" },
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+  <style>
+    .tnum, th, td, time { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #e1e1e1; border-radius: 6px; }
+  </style>
+  <script src="sam.js"></script>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="flex h-screen w-screen overflow-hidden">
+    <div data-sam-rail data-sam-active="dashboard"></div>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div data-sam-header data-title="Dashboard"></div>
+      <main class="min-h-0 flex-1 overflow-auto bg-[#fafafa] p-4 md:p-6">
+        <div class="mx-auto flex max-w-6xl flex-col gap-4">
+
+          <!-- KPI tiles -->
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <a href="#" class="flex flex-col gap-1 rounded-lg border border-border bg-white p-4 transition-colors hover:bg-muted/50">
+              <span class="text-2xs uppercase tracking-wide text-muted-foreground">Überfällig</span>
+              <span class="text-2xl font-semibold text-status-overdue tnum">1</span>
+              <span class="text-xs text-muted-foreground">Fristen</span>
+            </a>
+            <a href="#" class="flex flex-col gap-1 rounded-lg border border-border bg-white p-4 transition-colors hover:bg-muted/50">
+              <span class="text-2xs uppercase tracking-wide text-muted-foreground">Bald fällig</span>
+              <span class="text-2xl font-semibold text-status-pending tnum">3</span>
+              <span class="text-xs text-muted-foreground">Fristen</span>
+            </a>
+            <a href="#" class="flex flex-col gap-1 rounded-lg border border-border bg-white p-4 transition-colors hover:bg-muted/50">
+              <span class="text-2xs uppercase tracking-wide text-muted-foreground">Unvollständig</span>
+              <span class="text-2xl font-semibold text-status-incomplete tnum">2</span>
+              <span class="text-xs text-muted-foreground">fehlende Angaben</span>
+            </a>
+            <a href="#" class="flex flex-col gap-1 rounded-lg border border-border bg-white p-4 transition-colors hover:bg-muted/50">
+              <span class="text-2xs uppercase tracking-wide text-muted-foreground">Mit Überschreitung</span>
+              <span class="text-2xl font-semibold text-status-overdue tnum">4</span>
+              <span class="text-xs text-muted-foreground">von 318 Fahrten</span>
+            </a>
+          </div>
+
+          <!-- Charts row -->
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+
+            <!-- Donut: Fristen-Erfüllung -->
+            <section class="rounded-xl border border-border bg-white p-4 lg:col-span-4">
+              <h2 class="mb-2 text-sm font-semibold">Fristen-Erfüllung</h2>
+              <div class="flex items-center gap-4">
+                <div class="relative shrink-0">
+                  <svg width="140" height="140" viewBox="0 0 140 140" id="donut"></svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span class="text-2xl font-semibold tnum">24</span>
+                    <span class="text-2xs text-muted-foreground">Fristen</span>
+                  </div>
+                </div>
+                <ul class="flex flex-col gap-1.5 text-xs">
+                  <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-status-ok"></span> Erfüllt <span class="ml-auto font-medium tnum">18</span></li>
+                  <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-status-pending"></span> Bald fällig <span class="ml-auto font-medium tnum">3</span></li>
+                  <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-status-incomplete"></span> Unvollständig <span class="ml-auto font-medium tnum">2</span></li>
+                  <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm bg-status-overdue"></span> Überfällig <span class="ml-auto font-medium tnum">1</span></li>
+                </ul>
+              </div>
+            </section>
+
+            <!-- Bars: Fahrten je Wochentag -->
+            <section class="rounded-xl border border-border bg-white p-4 lg:col-span-5">
+              <div class="mb-2 flex items-baseline justify-between">
+                <h2 class="text-sm font-semibold">Fahrten je Wochentag</h2>
+                <span class="text-2xs text-muted-foreground">Ø 45 / Tag · letzte 7 Tage</span>
+              </div>
+              <div id="bars" class="flex h-32 items-end gap-2"></div>
+              <div id="barAxis" class="mt-1.5 flex gap-2 text-2xs text-muted-foreground"></div>
+            </section>
+
+            <!-- Big number: next card deadline -->
+            <section class="flex flex-col rounded-xl border border-border bg-white p-4 lg:col-span-3">
+              <h2 class="mb-2 text-sm font-semibold">Nächste Kartenfrist</h2>
+              <div class="flex flex-1 flex-col justify-center gap-1">
+                <span class="text-2xl font-semibold tnum">25.06.2026</span>
+                <span class="text-sm text-muted-foreground">Gerd Walter</span>
+                <span class="mt-1 inline-flex w-fit items-center gap-1.5 rounded-full bg-status-pending/15 px-2 py-0.5 text-2xs font-medium text-status-pending">
+                  <span class="size-1.5 rounded-full bg-current"></span> noch 27 Tage
+                </span>
+              </div>
+            </section>
+          </div>
+
+          <!-- Lists row -->
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <section class="rounded-xl border border-border bg-white">
+              <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
+                <h2 class="text-sm font-semibold">Handlungsbedarf</h2>
+                <a href="deadlines.html" class="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground">Alle <i data-lucide="chevron-right" class="size-3.5"></i></a>
+              </div>
+              <ul class="divide-y divide-border text-sm">
+                <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span class="flex min-w-0 flex-col"><span class="truncate font-medium">Massenspeicher-Download</span><span class="truncate text-xs text-muted-foreground">B-FR 2031 · fällig 22.05.2026</span></span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue"><span class="size-1.5 rounded-full bg-current"></span> Überfällig</span>
+                </li>
+                <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span class="flex min-w-0 flex-col"><span class="truncate font-medium">§57b-Prüfung</span><span class="truncate text-xs text-muted-foreground">MH 54</span></span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-status-incomplete/12 px-2 py-0.5 text-2xs font-medium text-status-incomplete"><span class="size-1.5 rounded-full bg-current"></span> Unvollständig</span>
+                </li>
+                <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                  <span class="flex min-w-0 flex-col"><span class="truncate font-medium">Fahrerkarte-Download</span><span class="truncate text-xs text-muted-foreground">Petra Klein · fällig 03.06.2026</span></span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-status-pending/15 px-2 py-0.5 text-2xs font-medium text-status-pending"><span class="size-1.5 rounded-full bg-current"></span> Bald fällig</span>
+                </li>
+              </ul>
+            </section>
+
+            <section class="rounded-xl border border-border bg-white">
+              <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
+                <h2 class="text-sm font-semibold">Letzte Fahrten</h2>
+                <a href="sessions.html" class="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground">Alle <i data-lucide="chevron-right" class="size-3.5"></i></a>
+              </div>
+              <ul class="divide-y divide-border text-sm">
+                <li><a href="speed-activity.html" class="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50">
+                  <span class="flex min-w-0 flex-col"><span class="truncate font-medium">MH 54</span><span class="truncate text-xs text-muted-foreground tnum">28.05.2026 · 07:06–08:06</span></span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue"><span class="size-1.5 rounded-full bg-current"></span> Überschreitung</span></a></li>
+                <li><a href="#" class="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50">
+                  <span class="flex min-w-0 flex-col"><span class="truncate font-medium">B-FR 2031</span><span class="truncate text-xs text-muted-foreground tnum">28.05.2026 · 05:00–05:47</span></span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> OK</span></a></li>
+                <li><a href="#" class="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50">
+                  <span class="flex min-w-0 flex-col"><span class="truncate font-medium">MH 54</span><span class="truncate text-xs text-muted-foreground tnum">27.05.2026 · 12:59–13:14</span></span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> OK</span></a></li>
+              </ul>
+            </section>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // donut
+    const segs = [["#71c562", 18], ["#ffb30f", 3], ["#fe7d00", 2], ["#ec0808", 1]];
+    const total = segs.reduce((a, [, v]) => a + v, 0);
+    const r = 54, cx = 70, cy = 70, C = 2 * Math.PI * r;
+    let off = 0, html = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#f0f0f0" stroke-width="16"/>`;
+    segs.forEach(([color, v]) => {
+      const len = v / total * C;
+      html += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="16"
+        stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"
+        transform="rotate(-90 ${cx} ${cy})" stroke-linecap="butt"/>`;
+      off += len;
+    });
+    document.getElementById("donut").innerHTML = html;
+
+    // bars
+    const days = [["Mo", 52], ["Di", 61], ["Mi", 38], ["Do", 57], ["Fr", 49], ["Sa", 18], ["So", 6]];
+    const maxV = Math.max(...days.map(([, v]) => v));
+    const MAXBAR = 100; // px — leaves headroom under the h-32 (128px) track for the value label
+    document.getElementById("bars").innerHTML = days.map(([, v]) =>
+      `<div class="flex flex-1 flex-col items-center justify-end gap-1" title="${v} Fahrten">
+        <span class="text-2xs text-muted-foreground tnum">${v}</span>
+        <div class="w-full rounded-t bg-jet/85" style="height:${Math.round(v / maxV * MAXBAR)}px"></div>
+      </div>`).join("");
+    document.getElementById("barAxis").innerHTML = days.map(([d]) =>
+      `<span class="flex-1 text-center">${d}</span>`).join("");
+
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>

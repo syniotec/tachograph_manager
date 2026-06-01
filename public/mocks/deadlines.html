@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · Fristen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        sidebar: { DEFAULT: "#151515", foreground: "#a7b0b3", accent: "#343434" },
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+  <style>
+    .tnum, th, td, time { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #e1e1e1; border-radius: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+  <script src="sam.js"></script>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="flex h-screen w-screen overflow-hidden">
+    <div data-sam-rail data-sam-active="deadlines"></div>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div data-sam-header data-title="Fristen" data-crumb="Compliance|Fristen"></div>
+      <main class="min-h-0 flex-1 overflow-auto bg-[#fafafa] p-4 md:p-6">
+        <div class="mx-auto flex max-w-5xl flex-col gap-4">
+
+          <!-- Toolbar -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center rounded-lg border border-border bg-white p-0.5 text-xs">
+              <button class="cursor-pointer rounded-md bg-ink px-2.5 py-1 font-medium text-white">Alle <span class="tnum opacity-70">24</span></button>
+              <button class="cursor-pointer rounded-md px-2.5 py-1 font-medium text-muted-foreground transition-colors hover:text-foreground">Überfällig <span class="tnum">1</span></button>
+              <button class="cursor-pointer rounded-md px-2.5 py-1 font-medium text-muted-foreground transition-colors hover:text-foreground">Bald fällig <span class="tnum">3</span></button>
+              <button class="cursor-pointer rounded-md px-2.5 py-1 font-medium text-muted-foreground transition-colors hover:text-foreground">Unvollständig <span class="tnum">2</span></button>
+            </div>
+            <button class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-medium transition-colors hover:bg-muted">
+              <i data-lucide="filter" class="size-3.5 text-muted-foreground"></i> Typ <i data-lucide="chevron-down" class="size-3.5 text-muted-foreground"></i></button>
+            <div class="relative ml-auto">
+              <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"></i>
+              <input type="text" placeholder="Fahrzeug, Fahrer…" class="h-8 w-48 rounded-lg border border-border bg-white pl-8 pr-3 text-xs outline-none placeholder:text-muted-foreground focus:border-brand/50 focus:ring-2 focus:ring-brand/10" />
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div class="overflow-hidden rounded-xl border border-border bg-white">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border bg-muted/40 text-left text-2xs uppercase tracking-wide text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Typ</th>
+                  <th class="px-4 py-2.5 font-medium">Bezug</th>
+                  <th class="px-4 py-2.5 font-medium">Basis</th>
+                  <th class="px-4 py-2.5 font-medium">Fällig</th>
+                  <th class="px-4 py-2.5 font-medium">Status</th>
+                  <th class="w-10 px-4 py-2.5"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+
+                <!-- overdue -->
+                <tr class="cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground"><i data-lucide="hard-drive-download" class="size-4"></i></span> Massenspeicher-Download</span></td>
+                  <td class="px-4 py-3 text-muted-foreground">B-FR 2031</td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">22.04.2026</td>
+                  <td class="px-4 py-3"><span class="tnum">22.05.2026</span><span class="block text-2xs font-medium text-status-overdue">vor 7 Tagen</span></td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue"><span class="size-1.5 rounded-full bg-current"></span> Überfällig</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground"><i data-lucide="chevron-down" class="size-4"></i></td>
+                </tr>
+
+                <!-- incomplete §57b — expanded trigger -->
+                <tr class="bg-misty/30">
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-md bg-status-incomplete/12 text-status-incomplete"><i data-lucide="wrench" class="size-4"></i></span> §57b-Prüfung</span></td>
+                  <td class="px-4 py-3 text-muted-foreground">MH 54</td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">—</td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">—</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-incomplete/12 px-2 py-0.5 text-2xs font-medium text-status-incomplete"><span class="size-1.5 rounded-full bg-current"></span> Unvollständig</span></td>
+                  <td class="px-4 py-3 text-right text-status-incomplete"><i data-lucide="chevron-up" class="size-4"></i></td>
+                </tr>
+                <!-- inline §57b editor -->
+                <tr class="bg-misty/30">
+                  <td colspan="6" class="px-4 pb-4 pt-0">
+                    <div class="rounded-lg border border-border bg-white p-4">
+                      <div class="mb-3 flex items-start gap-2">
+                        <i data-lucide="clipboard-check" class="mt-0.5 size-4 shrink-0 text-status-incomplete"></i>
+                        <div class="flex flex-col">
+                          <span class="text-sm font-semibold">§57b-Prüfung erfassen · MH 54</span>
+                          <span class="text-xs text-muted-foreground">Tragen Sie das Datum der letzten Sicherheitsprüfung ein – die nächste Frist wird daraus berechnet.</span>
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label class="flex flex-col gap-1">
+                          <span class="text-xs font-medium">Datum der letzten §57b-Prüfung <span class="text-brand">*</span></span>
+                          <input type="date" value="2026-03-14" class="h-9 rounded-lg border border-border bg-white px-3 text-sm tnum outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/10" />
+                        </label>
+                        <label class="flex flex-col gap-1">
+                          <span class="text-xs font-medium">Prüfintervall</span>
+                          <select class="h-9 cursor-pointer rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/10">
+                            <option>12 Monate</option>
+                            <option>24 Monate</option>
+                          </select>
+                        </label>
+                        <label class="flex flex-col gap-1">
+                          <span class="text-xs font-medium">Prüfbericht-Nr.</span>
+                          <input type="text" value="SP-2026-0488" class="h-9 rounded-lg border border-border bg-white px-3 text-sm tnum outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/10" />
+                        </label>
+                        <label class="flex flex-col gap-1">
+                          <span class="text-xs font-medium">Prüforganisation</span>
+                          <input type="text" value="TÜV Süd" class="h-9 rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-brand/50 focus:ring-2 focus:ring-brand/10" />
+                        </label>
+                      </div>
+
+                      <div class="mt-3 flex items-center gap-2.5 rounded-lg border border-info/30 bg-info/[0.06] px-3 py-2.5 text-sm">
+                        <i data-lucide="calculator" class="size-4 shrink-0 text-info"></i>
+                        <span>Nächste Frist: <span class="font-semibold tnum">14.03.2027</span> <span class="text-muted-foreground">· in 289 Tagen · Status wird nach dem Speichern auf <span class="font-medium text-status-ok">Erfüllt</span> gesetzt.</span></span>
+                      </div>
+
+                      <div class="mt-3 flex items-center justify-end gap-2">
+                        <button class="inline-flex h-8 cursor-pointer items-center rounded-lg border border-border bg-white px-3 text-sm font-medium transition-colors hover:bg-muted">Abbrechen</button>
+                        <button class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-brand px-3 text-sm font-medium text-white transition-colors hover:bg-brand/90"><i data-lucide="check" class="size-4"></i> Speichern</button>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- pending -->
+                <tr class="cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground"><i data-lucide="credit-card" class="size-4"></i></span> Fahrerkarte-Download</span></td>
+                  <td class="px-4 py-3 text-muted-foreground">Petra Klein</td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">04.05.2026</td>
+                  <td class="px-4 py-3"><span class="tnum">03.06.2026</span><span class="block text-2xs font-medium text-status-pending">in 5 Tagen</span></td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-pending/15 px-2 py-0.5 text-2xs font-medium text-status-pending"><span class="size-1.5 rounded-full bg-current"></span> Bald fällig</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground"><i data-lucide="chevron-down" class="size-4"></i></td>
+                </tr>
+
+                <!-- pending -->
+                <tr class="cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground"><i data-lucide="calendar-x" class="size-4"></i></span> Fahrerkarten-Ablauf</span></td>
+                  <td class="px-4 py-3 text-muted-foreground">Gerd Walter</td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">—</td>
+                  <td class="px-4 py-3"><span class="tnum">25.06.2026</span><span class="block text-2xs font-medium text-status-pending">in 27 Tagen</span></td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-pending/15 px-2 py-0.5 text-2xs font-medium text-status-pending"><span class="size-1.5 rounded-full bg-current"></span> Bald fällig</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground"><i data-lucide="chevron-down" class="size-4"></i></td>
+                </tr>
+
+                <!-- ok -->
+                <tr class="cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground"><i data-lucide="hard-drive-download" class="size-4"></i></span> Massenspeicher-Download</span></td>
+                  <td class="px-4 py-3 text-muted-foreground">MH 54</td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">28.05.2026</td>
+                  <td class="px-4 py-3"><span class="tnum">27.06.2026</span><span class="block text-2xs text-muted-foreground">in 29 Tagen</span></td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> Erfüllt</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground"><i data-lucide="chevron-down" class="size-4"></i></td>
+                </tr>
+
+                <!-- ok -->
+                <tr class="cursor-pointer transition-colors hover:bg-muted/40">
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-2.5"><span class="grid size-7 place-items-center rounded-md bg-muted text-muted-foreground"><i data-lucide="wrench" class="size-4"></i></span> §57b-Prüfung</span></td>
+                  <td class="px-4 py-3 text-muted-foreground">B-FR 2031</td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">02.02.2026</td>
+                  <td class="px-4 py-3"><span class="tnum">02.02.2027</span><span class="block text-2xs text-muted-foreground">in 249 Tagen</span></td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok"><span class="size-1.5 rounded-full bg-current"></span> Erfüllt</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground"><i data-lucide="chevron-down" class="size-4"></i></td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+          <p class="text-2xs text-muted-foreground">Fristen werden aus den Tachograph-Dateien und manuellen Angaben (z. B. §57b) berechnet. Der Beginn richtet sich nach dem letzten Aktivitätszeitpunkt der jeweiligen Datei.</p>
+
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

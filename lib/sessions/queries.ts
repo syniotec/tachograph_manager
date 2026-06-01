@@ -11,6 +11,8 @@ export interface SessionListItem {
   maxSpeedKmh: number;
   avgSpeedKmh: number;
   hasOverspeed: boolean;
+  /** Source file overlaps another in time → this session may be a re-import. */
+  isProbableDuplicate: boolean;
   vehicle: { registration: string | null; vuSerial: string | null } | null;
   driver: {
     firstName: string | null;
@@ -23,7 +25,7 @@ export async function listSessions(
   companyId: number,
   limit?: number,
 ): Promise<SessionListItem[]> {
-  return prisma.drivingSession.findMany({
+  const rows = await prisma.drivingSession.findMany({
     where: { companyId },
     orderBy: { startedAt: "desc" },
     take: limit,
@@ -38,8 +40,16 @@ export async function listSessions(
       hasOverspeed: true,
       vehicle: { select: { registration: true, vuSerial: true } },
       driver: { select: { firstName: true, lastName: true, isStub: true } },
+      // The duplicate signal lives on the source file; flatten it onto the row so
+      // the list can flag overlapping imports without a second query.
+      tachoFile: { select: { isProbableDuplicate: true } },
     },
   });
+
+  return rows.map(({ tachoFile, ...rest }) => ({
+    ...rest,
+    isProbableDuplicate: tachoFile.isProbableDuplicate,
+  }));
 }
 
 export interface SessionDetail extends SessionListItem {
@@ -109,6 +119,7 @@ export async function getSessionDetail(
   return {
     ...rest,
     speed: Array.from(speedData),
+    isProbableDuplicate: tachoFile.isProbableDuplicate,
     source: {
       originalName: tachoFile.originalName,
       isProbableDuplicate: tachoFile.isProbableDuplicate,

@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · Verstöße</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        sidebar: { DEFAULT: "#151515", foreground: "#a7b0b3", accent: "#343434" },
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+  <style>
+    .tnum, th, td, time { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #e1e1e1; border-radius: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+  <script src="sam.js"></script>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="flex h-screen w-screen overflow-hidden">
+    <div data-sam-rail data-sam-active="violations"></div>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div data-sam-header data-title="Verstöße" data-crumb="Compliance|Verstöße"></div>
+      <main class="min-h-0 flex-1 overflow-auto bg-[#fafafa] p-4 md:p-6">
+        <div class="mx-auto flex max-w-5xl flex-col gap-4">
+
+          <!-- KPI tiles -->
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="flex flex-col gap-1 rounded-lg border border-border bg-white p-4">
+              <span class="text-2xs uppercase tracking-wide text-muted-foreground">Überschreitungen</span>
+              <span class="text-2xl font-semibold tnum">37</span>
+              <span class="text-xs text-muted-foreground">letzte 30 Tage</span>
+            </div>
+            <div class="flex flex-col gap-1 rounded-lg border border-border bg-white p-4">
+              <span class="text-2xs uppercase tracking-wide text-muted-foreground">Schwer</span>
+              <span class="text-2xl font-semibold text-status-overdue tnum">4</span>
+              <span class="text-xs text-muted-foreground">&gt; 20 km/h über Limit</span>
+            </div>
+            <div class="flex flex-col gap-1 rounded-lg border border-border bg-white p-4">
+              <span class="text-2xs uppercase tracking-wide text-muted-foreground">Ø über Limit</span>
+              <span class="text-2xl font-semibold tnum">+9</span>
+              <span class="text-xs text-muted-foreground">km/h</span>
+            </div>
+            <div class="flex flex-col gap-1 rounded-lg border border-border bg-white p-4">
+              <span class="text-2xs uppercase tracking-wide text-muted-foreground">Betroffene Fahrzeuge</span>
+              <span class="text-2xl font-semibold tnum">3</span>
+              <span class="text-xs text-muted-foreground">von 12</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+
+            <!-- Severity distribution -->
+            <section class="rounded-xl border border-border bg-white p-4">
+              <h2 class="mb-3 text-sm font-semibold">Verteilung nach Schwere</h2>
+              <div class="flex h-3 w-full overflow-hidden rounded-full">
+                <div class="h-full" style="width:59.5%;background:#ffb30f" title="Leicht · 22"></div>
+                <div class="h-full" style="width:29.7%;background:#fe7d00" title="Mittel · 11"></div>
+                <div class="h-full" style="width:10.8%;background:#ec0808" title="Schwer · 4"></div>
+              </div>
+              <ul class="mt-4 flex flex-col gap-2.5 text-sm">
+                <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm" style="background:#ffb30f"></span> Leicht <span class="text-muted-foreground">+1–10 km/h</span><span class="ml-auto font-medium tnum">22</span></li>
+                <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm" style="background:#fe7d00"></span> Mittel <span class="text-muted-foreground">+11–20 km/h</span><span class="ml-auto font-medium tnum">11</span></li>
+                <li class="flex items-center gap-2"><span class="size-2.5 rounded-sm" style="background:#ec0808"></span> Schwer <span class="text-muted-foreground">&gt; 20 km/h</span><span class="ml-auto font-medium tnum">4</span></li>
+              </ul>
+            </section>
+
+            <!-- Ranked by vehicle (stacked horizontal bars) -->
+            <section class="rounded-xl border border-border bg-white p-4">
+              <h2 class="mb-3 text-sm font-semibold">Nach Fahrzeug</h2>
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="w-20 shrink-0 text-xs font-medium tnum">MH 54</span>
+                  <div class="h-5 flex-1 overflow-hidden rounded bg-muted">
+                    <div class="flex h-full overflow-hidden rounded" style="width:100%">
+                      <div style="flex:12;background:#ffb30f"></div><div style="flex:7;background:#fe7d00"></div><div style="flex:2;background:#ec0808"></div>
+                    </div>
+                  </div>
+                  <span class="w-6 shrink-0 text-right text-xs font-semibold tnum">21</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="w-20 shrink-0 text-xs font-medium tnum">B-FR 2031</span>
+                  <div class="h-5 flex-1 overflow-hidden rounded bg-muted">
+                    <div class="flex h-full overflow-hidden rounded" style="width:57.1%">
+                      <div style="flex:8;background:#ffb30f"></div><div style="flex:3;background:#fe7d00"></div><div style="flex:1;background:#ec0808"></div>
+                    </div>
+                  </div>
+                  <span class="w-6 shrink-0 text-right text-xs font-semibold tnum">12</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="w-20 shrink-0 text-xs font-medium tnum">B-RT 88</span>
+                  <div class="h-5 flex-1 overflow-hidden rounded bg-muted">
+                    <div class="flex h-full overflow-hidden rounded" style="width:19%">
+                      <div style="flex:2;background:#ffb30f"></div><div style="flex:1;background:#fe7d00"></div><div style="flex:1;background:#ec0808"></div>
+                    </div>
+                  </div>
+                  <span class="w-6 shrink-0 text-right text-xs font-semibold tnum">4</span>
+                </div>
+              </div>
+              <p class="mt-4 text-2xs text-muted-foreground">Balken nach Schwere gestapelt · Länge relativ zum stärksten Fahrzeug.</p>
+            </section>
+          </div>
+
+          <!-- Detail table -->
+          <section class="overflow-hidden rounded-xl border border-border bg-white">
+            <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
+              <h2 class="text-sm font-semibold">Alle Überschreitungen</h2>
+              <button class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-white px-2.5 text-xs font-medium transition-colors hover:bg-muted"><i data-lucide="download" class="size-3.5 text-muted-foreground"></i> Export</button>
+            </div>
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-border bg-muted/40 text-left text-2xs uppercase tracking-wide text-muted-foreground">
+                  <th class="px-4 py-2.5 font-medium">Bezug</th>
+                  <th class="px-4 py-2.5 font-medium">Zeitpunkt</th>
+                  <th class="px-4 py-2.5 text-right font-medium">Limit</th>
+                  <th class="px-4 py-2.5 text-right font-medium">Gemessen</th>
+                  <th class="px-4 py-2.5 text-right font-medium">Δ</th>
+                  <th class="px-4 py-2.5 font-medium">Schwere</th>
+                  <th class="w-8 px-4 py-2.5"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border">
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40" onclick="location.href='speed-activity.html'">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">B-RT 88</span><span class="text-xs text-muted-foreground">Klaus Berger</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">25.05.2026 · 11:12</td>
+                  <td class="px-4 py-3 text-right tnum text-muted-foreground">90</td>
+                  <td class="px-4 py-3 text-right font-semibold tnum">117</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-overdue tnum">+27</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue"><span class="size-1.5 rounded-full bg-current"></span> Schwer</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40" onclick="location.href='speed-activity.html'">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">MH 54</span><span class="text-xs text-muted-foreground">Gerd Walter</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">24.05.2026 · 15:03</td>
+                  <td class="px-4 py-3 text-right tnum text-muted-foreground">90</td>
+                  <td class="px-4 py-3 text-right font-semibold tnum">109</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-incomplete tnum">+19</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-incomplete/12 px-2 py-0.5 text-2xs font-medium text-status-incomplete"><span class="size-1.5 rounded-full bg-current"></span> Mittel</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40" onclick="location.href='speed-activity.html'">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">MH 54</span><span class="text-xs text-muted-foreground">Gerd Walter</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">28.05.2026 · 07:26</td>
+                  <td class="px-4 py-3 text-right tnum text-muted-foreground">90</td>
+                  <td class="px-4 py-3 text-right font-semibold tnum">104</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-incomplete tnum">+14</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-incomplete/12 px-2 py-0.5 text-2xs font-medium text-status-incomplete"><span class="size-1.5 rounded-full bg-current"></span> Mittel</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40" onclick="location.href='speed-activity.html'">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">MH 54</span><span class="text-xs text-muted-foreground">Gerd Walter</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">28.05.2026 · 07:46</td>
+                  <td class="px-4 py-3 text-right tnum text-muted-foreground">90</td>
+                  <td class="px-4 py-3 text-right font-semibold tnum">98</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-pending tnum">+8</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-pending/15 px-2 py-0.5 text-2xs font-medium text-status-pending"><span class="size-1.5 rounded-full bg-current"></span> Leicht</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40" onclick="location.href='speed-activity.html'">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">B-FR 2031</span><span class="text-xs text-muted-foreground">Petra Klein</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">27.05.2026 · 08:44</td>
+                  <td class="px-4 py-3 text-right tnum text-muted-foreground">90</td>
+                  <td class="px-4 py-3 text-right font-semibold tnum">96</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-pending tnum">+6</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-pending/15 px-2 py-0.5 text-2xs font-medium text-status-pending"><span class="size-1.5 rounded-full bg-current"></span> Leicht</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+                <tr class="group cursor-pointer transition-colors hover:bg-muted/40" onclick="location.href='speed-activity.html'">
+                  <td class="px-4 py-3"><span class="flex flex-col"><span class="font-medium">MH 54</span><span class="text-xs text-muted-foreground">Gerd Walter</span></span></td>
+                  <td class="px-4 py-3 tnum text-muted-foreground">26.05.2026 · 09:31</td>
+                  <td class="px-4 py-3 text-right tnum text-muted-foreground">90</td>
+                  <td class="px-4 py-3 text-right font-semibold tnum">91</td>
+                  <td class="px-4 py-3 text-right font-semibold text-status-pending tnum">+1</td>
+                  <td class="px-4 py-3"><span class="inline-flex items-center gap-1.5 rounded-full bg-status-pending/15 px-2 py-0.5 text-2xs font-medium text-status-pending"><span class="size-1.5 rounded-full bg-current"></span> Leicht</span></td>
+                  <td class="px-4 py-3 text-right text-muted-foreground transition-colors group-hover:text-foreground"><i data-lucide="chevron-right" class="size-4"></i></td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

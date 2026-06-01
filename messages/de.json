@@ -3,6 +3,21 @@
     "name": "Tachograph Manager",
     "wordmark": "SAM"
   },
+  "auth": {
+    "tagline": "Lenk- und Ruhezeiten im Blick.",
+    "intro": "Tachograph-Compliance für Transportunternehmen — Fristen, Verstöße und Fahrtenauswertung an einem Ort.",
+    "heading": "Anmelden",
+    "subheading": "Zum Testen direkt als Administrator anmelden.",
+    "testNote": "Testzugang — ohne Zugangsdaten. Echte Anmeldung folgt mit Supabase.",
+    "email": "E-Mail",
+    "emailPlaceholder": "name@firma.de",
+    "password": "Passwort",
+    "submit": "Anmelden",
+    "submitting": "Anmelden…",
+    "missingFields": "Bitte E-Mail und Passwort eingeben.",
+    "failed": "Anmeldung fehlgeschlagen. Bitte Zugangsdaten prüfen.",
+    "help": "Probleme bei der Anmeldung? Wenden Sie sich an Ihren Administrator."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "deadlines": "Fristen",

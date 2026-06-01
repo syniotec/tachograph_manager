@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · UI-Mockups</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+</head>
+<body class="min-h-screen bg-[#fafafa] font-sans text-ink antialiased">
+  <div class="mx-auto max-w-4xl px-6 py-12">
+    <header class="mb-8 flex items-center gap-3">
+      <span class="grid size-10 place-items-center rounded-lg bg-brand text-lg font-bold text-white">S</span>
+      <div>
+        <h1 class="text-lg font-semibold">SAM · UI-Mockups</h1>
+        <p class="text-xs text-muted-foreground">Vorschau der vorgeschlagenen UI-Verbesserungen · statische Mockups, nicht verkabelt</p>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <a href="speed-activity.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="gauge" class="size-4 text-brand"></i> Geschwindigkeit &amp; Aktivität</span>
+          <span class="rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">P0 · Differenzierer</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">Episoden-Zusammenfassung, Speed-Chart mit Überschreitungs-Markierung &amp; Limit-Linie, Überschreitungs-Liste, Tätigkeits-Zeitstrahl.</p>
+      </a>
+
+      <a href="upload.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="upload" class="size-4 text-brand"></i> Upload</span>
+          <span class="rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">P0</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">Drag-&amp;-Drop-Zone mit Idle- und Aktiv-Zustand, Datei-Fortschritt und Ergebnis-Chips.</p>
+      </a>
+
+      <a href="states.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="loader" class="size-4 text-brand"></i> Zustände</span>
+          <span class="rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">P0</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">Skeleton-Ladezustände, illustrierte Leerzustände, Fehler- und 404-Seiten.</p>
+      </a>
+
+      <a href="dashboard.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="layout-dashboard" class="size-4 text-brand"></i> Dashboard</span>
+          <span class="rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">P1</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">Breiteres Layout mit Donut (Fristen-Erfüllung), Balken (überfällige Downloads) und KPI-Kacheln.</p>
+      </a>
+
+      <a href="deadlines.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="calendar-clock" class="size-4 text-brand"></i> Fristen</span>
+          <span class="rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">P0</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">Fristen-Tabelle mit Status-Spine und aufgeklapptem §57b-Editor inkl. berechneter nächster Frist.</p>
+      </a>
+
+      <a href="sessions.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="list" class="size-4 text-brand"></i> Fahrten</span>
+          <span class="rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">P1</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">Fahrten-Liste mit Suche, Status-Filter, Max-km/h-Spalte und Duplikat-/Überlappungs-Markierung.</p>
+      </a>
+
+      <a href="violations.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="triangle-alert" class="size-4 text-brand"></i> Verstöße</span>
+          <span class="rounded-full bg-brand/10 px-2 py-0.5 text-2xs font-medium text-brand">P2</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">KPI-Kacheln, Schwere-Verteilung, gestapelte Fahrzeug-Ranking-Balken und Detail-Tabelle mit Δ.</p>
+      </a>
+
+      <a href="command.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="command" class="size-4 text-brand"></i> Befehlspalette &amp; Mitteilungen</span>
+          <span class="rounded-full bg-muted px-2 py-0.5 text-2xs font-medium text-muted-foreground">Polish</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">⌘K-Palette (Navigation, Aktionen, Fahrzeuge) plus Benachrichtigungs-Dropdown — belebt die toten Header-Controls.</p>
+      </a>
+
+      <a href="speed-mobile.html" class="group flex flex-col gap-2 rounded-xl border border-border bg-white p-5 transition-colors hover:border-brand/40 hover:bg-muted/40">
+        <div class="flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-sm font-semibold"><i data-lucide="smartphone" class="size-4 text-brand"></i> Geschwindigkeit (Mobil)</span>
+          <span class="rounded-full bg-muted px-2 py-0.5 text-2xs font-medium text-muted-foreground">Mobil</span>
+        </div>
+        <p class="text-xs leading-relaxed text-muted-foreground">Fahrt-Detail im 390-px-Telefonrahmen: Stat-Kacheln, kompaktes Speed-Chart, Tätigkeitsstreifen, Tab-Bar.</p>
+      </a>
+    </div>
+
+    <p class="mt-8 text-2xs text-muted-foreground">Hinweis: Mockups verwenden die echten SAM-Tokens (Farben, Montserrat, Radien). Daten sind Beispielwerte.</p>
+  </div>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

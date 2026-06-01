@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · Befehlspalette &amp; Benachrichtigungen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        sidebar: { DEFAULT: "#151515", foreground: "#a7b0b3", accent: "#343434" },
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+  <style>
+    .tnum, th, td, time { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #e1e1e1; border-radius: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    kbd { font-family: inherit; }
+  </style>
+  <script src="sam.js"></script>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="flex h-screen w-screen overflow-hidden">
+    <div data-sam-rail data-sam-active="dashboard"></div>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div data-sam-header data-title="Befehlspalette &amp; Benachrichtigungen" data-crumb="Design|Overlays"></div>
+      <main class="min-h-0 flex-1 overflow-auto bg-[#fafafa] p-4 md:p-6">
+        <div class="mx-auto flex max-w-5xl flex-col gap-8">
+
+          <!-- 1 · Command palette -->
+          <section>
+            <div class="mb-3 flex items-center gap-2">
+              <h2 class="text-2xs font-semibold uppercase tracking-wide text-muted-foreground">1 · Befehlspalette</h2>
+              <kbd class="rounded border border-border bg-white px-1.5 py-0.5 text-2xs font-medium text-muted-foreground shadow-sm">⌘ K</kbd>
+            </div>
+
+            <!-- dimmed field standing in for the page behind the overlay -->
+            <div class="flex justify-center rounded-2xl bg-ink/40 p-6 sm:p-10">
+              <div class="w-full max-w-lg overflow-hidden rounded-xl border border-border bg-white shadow-2xl">
+                <!-- search row -->
+                <div class="flex items-center gap-2.5 border-b border-border px-3.5">
+                  <i data-lucide="search" class="size-4 shrink-0 text-muted-foreground"></i>
+                  <input autofocus type="text" placeholder="Springe zu Seite, Fahrzeug oder Aktion…" class="h-12 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+                  <kbd class="shrink-0 rounded border border-border bg-muted px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">ESC</kbd>
+                </div>
+
+                <div class="max-h-80 overflow-auto py-1.5">
+                  <!-- group: navigation -->
+                  <p class="px-3.5 pb-1 pt-2 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Navigation</p>
+                  <ul class="px-1.5 text-sm">
+                    <li class="flex cursor-pointer items-center gap-2.5 rounded-lg bg-muted px-2.5 py-2">
+                      <i data-lucide="layout-dashboard" class="size-4 text-brand"></i> Dashboard
+                      <kbd class="ml-auto rounded border border-border bg-white px-1.5 py-0.5 text-2xs font-medium text-muted-foreground">↵</kbd>
+                    </li>
+                    <li class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-foreground transition-colors hover:bg-muted">
+                      <i data-lucide="calendar-clock" class="size-4 text-muted-foreground"></i> Fristen
+                    </li>
+                    <li class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-foreground transition-colors hover:bg-muted">
+                      <i data-lucide="triangle-alert" class="size-4 text-muted-foreground"></i> Verstöße
+                    </li>
+                  </ul>
+
+                  <!-- group: actions -->
+                  <p class="px-3.5 pb-1 pt-3 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Aktionen</p>
+                  <ul class="px-1.5 text-sm">
+                    <li class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-foreground transition-colors hover:bg-muted">
+                      <i data-lucide="upload" class="size-4 text-muted-foreground"></i> Tachograph-Datei hochladen
+                    </li>
+                    <li class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-foreground transition-colors hover:bg-muted">
+                      <i data-lucide="wrench" class="size-4 text-muted-foreground"></i> §57b-Prüfung erfassen
+                    </li>
+                  </ul>
+
+                  <!-- group: entities -->
+                  <p class="px-3.5 pb-1 pt-3 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">Fahrzeuge</p>
+                  <ul class="px-1.5 text-sm">
+                    <li class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-foreground transition-colors hover:bg-muted">
+                      <i data-lucide="truck" class="size-4 text-muted-foreground"></i> MH 54 <span class="ml-auto text-2xs text-muted-foreground">Gerd Walter</span>
+                    </li>
+                    <li class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-foreground transition-colors hover:bg-muted">
+                      <i data-lucide="truck" class="size-4 text-muted-foreground"></i> B-FR 2031 <span class="ml-auto text-2xs text-muted-foreground">Petra Klein</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <!-- footer hints -->
+                <div class="flex items-center gap-3 border-t border-border bg-muted/40 px-3.5 py-2 text-2xs text-muted-foreground">
+                  <span class="inline-flex items-center gap-1"><kbd class="rounded border border-border bg-white px-1 py-0.5">↑</kbd><kbd class="rounded border border-border bg-white px-1 py-0.5">↓</kbd> Navigieren</span>
+                  <span class="inline-flex items-center gap-1"><kbd class="rounded border border-border bg-white px-1 py-0.5">↵</kbd> Öffnen</span>
+                  <span class="inline-flex items-center gap-1"><kbd class="rounded border border-border bg-white px-1 py-0.5">ESC</kbd> Schließen</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2 · Notifications -->
+          <section>
+            <h2 class="mb-3 text-2xs font-semibold uppercase tracking-wide text-muted-foreground">2 · Benachrichtigungen</h2>
+
+            <!-- right-aligned to suggest the bell anchor -->
+            <div class="flex justify-end">
+              <div class="w-full max-w-sm overflow-hidden rounded-xl border border-border bg-white shadow-xl">
+                <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
+                  <span class="inline-flex items-center gap-2 text-sm font-semibold">Benachrichtigungen <span class="rounded-full bg-brand px-1.5 text-2xs font-semibold text-white tnum">3</span></span>
+                  <button class="cursor-pointer text-xs text-muted-foreground transition-colors hover:text-foreground">Alle gelesen</button>
+                </div>
+                <ul class="divide-y divide-border">
+                  <li class="flex gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
+                    <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-status-overdue/12 text-status-overdue"><i data-lucide="hard-drive-download" class="size-4"></i></span>
+                    <div class="flex min-w-0 flex-col">
+                      <span class="text-sm"><span class="font-medium">Massenspeicher-Download überfällig</span> · B-FR 2031</span>
+                      <span class="text-2xs text-muted-foreground">Fällig war 22.05.2026 · vor 7 Tagen</span>
+                    </div>
+                    <span class="mt-1.5 size-2 shrink-0 rounded-full bg-brand"></span>
+                  </li>
+                  <li class="flex gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
+                    <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-status-overdue/12 text-status-overdue"><i data-lucide="gauge" class="size-4"></i></span>
+                    <div class="flex min-w-0 flex-col">
+                      <span class="text-sm"><span class="font-medium">Neue Überschreitung</span> · MH 54</span>
+                      <span class="text-2xs text-muted-foreground">104 km/h um 07:26 · 28.05.2026</span>
+                    </div>
+                    <span class="mt-1.5 size-2 shrink-0 rounded-full bg-brand"></span>
+                  </li>
+                  <li class="flex gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
+                    <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-status-incomplete/12 text-status-incomplete"><i data-lucide="wrench" class="size-4"></i></span>
+                    <div class="flex min-w-0 flex-col">
+                      <span class="text-sm"><span class="font-medium">§57b-Angaben fehlen</span> · MH 54</span>
+                      <span class="text-2xs text-muted-foreground">Prüfdatum erfassen, um die Frist zu berechnen</span>
+                    </div>
+                    <span class="mt-1.5 size-2 shrink-0 rounded-full bg-brand"></span>
+                  </li>
+                  <li class="flex gap-3 px-4 py-3 transition-colors hover:bg-muted/40">
+                    <span class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-status-ok/12 text-status-ok"><i data-lucide="file-check" class="size-4"></i></span>
+                    <div class="flex min-w-0 flex-col">
+                      <span class="text-sm text-muted-foreground"><span class="font-medium text-foreground">Import abgeschlossen</span> · 44 Fahrten</span>
+                      <span class="text-2xs text-muted-foreground">tacho_file_20260528_0817.ddd · gestern</span>
+                    </div>
+                  </li>
+                </ul>
+                <a href="#" class="block border-t border-border px-4 py-2.5 text-center text-xs font-medium text-brand transition-colors hover:bg-muted/40">Alle anzeigen</a>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>if (window.lucide) lucide.createIcons();</script>
+</body>
+</html>

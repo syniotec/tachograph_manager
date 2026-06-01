@@ -1,6 +1,9 @@
+import { FileUp, Truck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { EmptyState } from "@/components/domain/EmptyState";
 import { AppHeader } from "@/components/shell/AppHeader";
+import { buttonVariants } from "@/components/ui/button";
 import { getSessionCompanyId } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { vehicleLabel } from "@/lib/sessions/labels";
@@ -19,13 +22,18 @@ export default async function VehiclesPage() {
       <AppHeader title={t("vehicles")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         {vehicles.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Noch keine Fahrzeuge.{" "}
-            <Link href="/upload" className="text-primary hover:underline">
-              Tachograph-Datei hochladen
-            </Link>
-            , um Fahrzeuge anzulegen.
-          </p>
+          <EmptyState
+            icon={Truck}
+            title="Noch keine Fahrzeuge"
+            description="Fahrzeuge werden automatisch aus den Gerätedaten importierter Tachograph-Dateien angelegt."
+            action={
+              <Link href="/upload" className={buttonVariants({ size: "sm" })}>
+                <FileUp className="size-4" />
+                Datei hochladen
+              </Link>
+            }
+            className="mx-auto max-w-xl"
+          />
         ) : (
           <>
             {/* Mobile / tablet: stacked cards */}

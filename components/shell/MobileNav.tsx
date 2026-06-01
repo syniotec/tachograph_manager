@@ -18,10 +18,13 @@ export function MobileNav({ role }: { role: Role }) {
   const t = useTranslations("nav");
   const items = navItemsForRole(role);
 
-  // Close on navigation.
-  useEffect(() => {
+  // Close on navigation: reset during render when the route changes, rather
+  // than in an effect (avoids react-hooks/set-state-in-effect).
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setOpen(false);
-  }, [pathname]);
+  }
 
   // Close on Escape while open.
   useEffect(() => {

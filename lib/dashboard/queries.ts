@@ -37,3 +37,23 @@ export async function getDashboardStats(companyId: number): Promise<DashboardSta
 
   return { vehicles, drivers, files, sessions, overspeedSessions, deadlines };
 }
+
+// Driving sessions bucketed by weekday (index 0 = Mon … 6 = Sun) for the
+// dashboard activity bars. Buckets every recorded session by the UTC weekday of
+// its start — the .ddd timestamps are UTC, so this keeps server/client agreement
+// and avoids a timezone-dependent shift. Counting happens in app code rather
+// than SQL to stay portable across the (small) session volume per company.
+export async function getSessionWeekdayCounts(companyId: number): Promise<number[]> {
+  const rows = await prisma.drivingSession.findMany({
+    where: { companyId },
+    select: { startedAt: true },
+  });
+
+  const counts = [0, 0, 0, 0, 0, 0, 0]; // Mon..Sun
+  for (const r of rows) {
+    // getUTCDay(): 0 = Sun … 6 = Sat → shift so Monday is index 0.
+    const idx = (r.startedAt.getUTCDay() + 6) % 7;
+    counts[idx] += 1;
+  }
+  return counts;
+}

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · Upload</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        sidebar: { DEFAULT: "#151515", foreground: "#a7b0b3", accent: "#343434" },
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+  <style>
+    .tnum, th, td, time { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-thumb { background: #e1e1e1; border-radius: 6px; }
+  </style>
+  <script src="sam.js"></script>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="flex h-screen w-screen overflow-hidden">
+    <div data-sam-rail data-sam-active="upload"></div>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <div data-sam-header data-title="Upload"></div>
+      <main class="min-h-0 flex-1 overflow-auto bg-[#fafafa] p-4 md:p-6">
+        <div class="mx-auto flex max-w-2xl flex-col gap-6">
+
+          <!-- Dropzone (idle) -->
+          <div>
+            <label class="mb-1.5 block text-sm font-medium">Tachograph-Dateien (.ddd)</label>
+            <div id="dz" tabindex="0" role="button"
+              class="group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-border bg-white px-6 py-12 text-center transition-colors hover:border-brand/50 hover:bg-misty/30 focus-visible:border-brand focus-visible:outline-none">
+              <span class="grid size-12 place-items-center rounded-full bg-muted text-muted-foreground transition-colors group-hover:bg-brand/10 group-hover:text-brand">
+                <i data-lucide="upload-cloud" class="size-6"></i>
+              </span>
+              <div class="flex flex-col gap-0.5">
+                <span class="text-sm font-medium">Dateien hierher ziehen oder <span class="text-brand underline-offset-2 group-hover:underline">durchsuchen</span></span>
+                <span class="text-xs text-muted-foreground">Mehrere .ddd-Dateien möglich · max. 20 MB pro Datei</span>
+              </div>
+            </div>
+            <p class="mt-2 text-xs text-muted-foreground">Identische Downloads werden automatisch übersprungen. Der Fristen-Beginn richtet sich nach dem letzten Aktivitätszeitpunkt in der Datei.</p>
+          </div>
+
+          <!-- Dropzone (drag-active) preview -->
+          <div>
+            <p class="mb-1.5 text-2xs uppercase tracking-wide text-muted-foreground">Zustand beim Ziehen</p>
+            <div class="flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-brand bg-misty/50 px-6 py-12 text-center ring-4 ring-brand/10">
+              <span class="grid size-12 place-items-center rounded-full bg-brand text-white">
+                <i data-lucide="download" class="size-6"></i>
+              </span>
+              <span class="text-sm font-medium text-brand">Zum Hochladen loslassen</span>
+            </div>
+          </div>
+
+          <!-- In-progress + results -->
+          <div class="flex flex-col gap-2">
+            <h2 class="text-sm font-semibold">Verarbeitung</h2>
+            <ul class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-white">
+
+              <!-- uploading -->
+              <li class="flex flex-col gap-2 px-4 py-3">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex min-w-0 items-center gap-2.5">
+                    <i data-lucide="file-digit" class="size-4 shrink-0 text-muted-foreground"></i>
+                    <span class="truncate text-sm">tacho_file_20260528_0732.ddd</span>
+                  </div>
+                  <span class="shrink-0 text-2xs text-muted-foreground tnum">63 %</span>
+                </div>
+                <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div class="h-full rounded-full bg-brand" style="width:63%"></div>
+                </div>
+              </li>
+
+              <!-- imported -->
+              <li class="flex items-center justify-between gap-3 px-4 py-3">
+                <div class="flex min-w-0 flex-col">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="file-check" class="size-4 shrink-0 text-status-ok"></i>
+                    <span class="truncate text-sm">tacho_file_20260528_0817.ddd</span>
+                  </div>
+                  <span class="ml-6.5 pl-0.5 text-xs text-muted-foreground tnum">44 Fahrten · MH 54 · Gerd Walter</span>
+                </div>
+                <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-status-ok/12 px-2 py-0.5 text-2xs font-medium text-status-ok">
+                  <span class="size-1.5 rounded-full bg-current"></span> Importiert
+                </span>
+              </li>
+
+              <!-- duplicate -->
+              <li class="flex items-center justify-between gap-3 px-4 py-3">
+                <div class="flex min-w-0 flex-col">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="copy" class="size-4 shrink-0 text-status-incomplete"></i>
+                    <span class="truncate text-sm">tacho_file_20260528_0817_kopie.ddd</span>
+                  </div>
+                  <span class="ml-6.5 pl-0.5 text-xs text-muted-foreground">Überlappender Zeitraum mit vorheriger Datei</span>
+                </div>
+                <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-status-incomplete/12 px-2 py-0.5 text-2xs font-medium text-status-incomplete">
+                  <span class="size-1.5 rounded-full bg-current"></span> Mögliches Duplikat
+                </span>
+              </li>
+
+              <!-- error -->
+              <li class="flex items-center justify-between gap-3 px-4 py-3">
+                <div class="flex min-w-0 flex-col">
+                  <div class="flex items-center gap-2.5">
+                    <i data-lucide="file-x" class="size-4 shrink-0 text-status-overdue"></i>
+                    <span class="truncate text-sm">defekt_2026.ddd</span>
+                  </div>
+                  <span class="ml-6.5 pl-0.5 text-xs text-muted-foreground">Datei konnte nicht gelesen werden (ungültiger Header)</span>
+                </div>
+                <span class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue">
+                  <span class="size-1.5 rounded-full bg-current"></span> Fehler
+                </span>
+              </li>
+            </ul>
+          </div>
+
+        </div>
+      </main>
+    </div>
+  </div>
+  <script>
+    // tiny drag-affect demo on the idle dropzone (visual only)
+    const dz = document.getElementById("dz");
+    ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dz.classList.add("border-brand", "bg-misty/50", "ring-4", "ring-brand/10");
+    }));
+    ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dz.classList.remove("border-brand", "bg-misty/50", "ring-4", "ring-brand/10");
+    }));
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>

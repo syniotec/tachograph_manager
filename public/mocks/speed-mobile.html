@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAM · Geschwindigkeit (Mobil)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"] },
+      fontSize: { "2xs": ["0.625rem", { lineHeight: "0.875rem" }] },
+      borderRadius: { lg: "0.625rem", xl: "0.875rem", "2xl": "1.125rem" },
+      colors: {
+        background: "#ffffff", foreground: "#151515", border: "#e6e6e6",
+        muted: { DEFAULT: "#f7f7f7", foreground: "#767676" },
+        brand: { DEFAULT: "#ff1900", dark: "#411817" },
+        ink: "#151515", jet: "#343434", silver: "#a7b0b3",
+        sidebar: { DEFAULT: "#151515", foreground: "#a7b0b3", accent: "#343434" },
+        status: { ok: "#71c562", pending: "#ffb30f", incomplete: "#fe7d00", overdue: "#ec0808", neutral: "#b9b9b9" },
+        info: "#459af7", misty: "#ffe7e5",
+      },
+    } } };
+  </script>
+  <style>
+    .tnum, th, td, time { font-variant-numeric: tabular-nums; }
+    .phone-scroll::-webkit-scrollbar { width: 0; }
+  </style>
+</head>
+<body class="font-sans text-ink antialiased">
+  <div class="min-h-screen bg-[#fafafa] p-6">
+    <p class="mx-auto mb-4 max-w-[390px] text-2xs uppercase tracking-wide text-muted-foreground">Mobil · Fahrt-Detail bei 390 px</p>
+
+    <!-- Phone frame -->
+    <div class="mx-auto w-[390px] overflow-hidden rounded-[2.5rem] border-[10px] border-ink bg-white shadow-2xl">
+
+      <!-- status bar -->
+      <div class="flex h-7 items-center justify-between bg-ink px-6 text-2xs font-medium text-white">
+        <span class="tnum">9:41</span>
+        <span class="inline-flex items-center gap-1"><i data-lucide="signal" class="size-3"></i><i data-lucide="wifi" class="size-3"></i><i data-lucide="battery-full" class="size-3.5"></i></span>
+      </div>
+
+      <!-- app top bar -->
+      <div class="flex items-center gap-2 border-b border-border bg-white px-3 py-2.5">
+        <button class="grid size-8 cursor-pointer place-items-center rounded-lg text-foreground transition-colors hover:bg-muted"><i data-lucide="arrow-left" class="size-5"></i></button>
+        <div class="flex min-w-0 flex-col">
+          <span class="truncate text-sm font-semibold">MH 54</span>
+          <span class="truncate text-2xs text-muted-foreground tnum">28.05.2026 · 07:06–08:06</span>
+        </div>
+        <span class="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full bg-status-overdue/12 px-2 py-0.5 text-2xs font-medium text-status-overdue"><span class="size-1.5 rounded-full bg-current"></span> Überschreitung</span>
+      </div>
+
+      <!-- scrollable content -->
+      <div class="phone-scroll flex h-[718px] flex-col gap-3 overflow-auto bg-[#fafafa] p-3">
+
+        <!-- stat cards -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="flex flex-col gap-0.5 rounded-lg border border-border bg-white p-3">
+            <span class="text-2xs uppercase tracking-wide text-muted-foreground">Ø km/h</span>
+            <span id="avg" class="text-xl font-semibold tnum">–</span>
+          </div>
+          <div class="flex flex-col gap-0.5 rounded-lg border border-border bg-white p-3">
+            <span class="text-2xs uppercase tracking-wide text-muted-foreground">Max km/h</span>
+            <span id="max" class="text-xl font-semibold text-status-overdue tnum">–</span>
+          </div>
+          <div class="flex flex-col gap-0.5 rounded-lg border border-border bg-white p-3">
+            <span class="text-2xs uppercase tracking-wide text-muted-foreground">Lenkzeit</span>
+            <span class="text-xl font-semibold tnum">58 Min</span>
+          </div>
+          <div class="flex flex-col gap-0.5 rounded-lg border border-border bg-white p-3">
+            <span class="text-2xs uppercase tracking-wide text-muted-foreground">Überschreit.</span>
+            <span id="ovCount" class="text-xl font-semibold text-status-overdue tnum">–</span>
+          </div>
+        </div>
+
+        <!-- speed chart -->
+        <div class="rounded-lg border border-border bg-white p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Geschwindigkeitsverlauf</h2>
+            <span class="inline-flex items-center gap-1 text-2xs text-muted-foreground"><span class="inline-block h-0.5 w-3 border-t-2 border-dashed border-status-incomplete"></span> Limit 90</span>
+          </div>
+          <svg id="spd" viewBox="0 0 360 190" class="w-full" style="height:auto" role="img" aria-label="Geschwindigkeitsverlauf"></svg>
+        </div>
+
+        <!-- overspeed list -->
+        <div class="overflow-hidden rounded-lg border border-border bg-white">
+          <div class="flex items-center gap-2 border-b border-border px-3 py-2">
+            <i data-lucide="triangle-alert" class="size-4 text-status-overdue"></i>
+            <h2 class="text-sm font-semibold">Überschreitungen</h2>
+          </div>
+          <ul id="ovList" class="divide-y divide-border"></ul>
+        </div>
+
+        <!-- activity strip -->
+        <div class="rounded-lg border border-border bg-white p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-sm font-semibold">Tätigkeiten</h2>
+            <div class="flex items-center gap-2 text-2xs text-muted-foreground">
+              <span class="inline-flex items-center gap-1"><span class="size-2 rounded-sm bg-jet"></span>Lenken</span>
+              <span class="inline-flex items-center gap-1"><span class="size-2 rounded-sm bg-info"></span>Arbeit</span>
+              <span class="inline-flex items-center gap-1"><span class="size-2 rounded-sm bg-[#e6e6e6]"></span>Ruhe</span>
+            </div>
+          </div>
+          <div id="gantt" class="flex h-6 w-full overflow-hidden rounded-md border border-border"></div>
+          <div class="mt-1 flex justify-between text-2xs tnum text-muted-foreground"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+        </div>
+
+      </div>
+
+      <!-- bottom tab bar -->
+      <div class="flex items-center justify-around border-t border-border bg-white px-2 pb-5 pt-2">
+        <a href="dashboard.html" class="flex flex-col items-center gap-0.5 text-muted-foreground"><i data-lucide="layout-dashboard" class="size-5"></i><span class="text-2xs">Start</span></a>
+        <a href="deadlines.html" class="flex flex-col items-center gap-0.5 text-muted-foreground"><i data-lucide="calendar-clock" class="size-5"></i><span class="text-2xs">Fristen</span></a>
+        <a href="upload.html" class="flex flex-col items-center gap-0.5 text-muted-foreground"><i data-lucide="upload" class="size-5"></i><span class="text-2xs">Upload</span></a>
+        <a href="sessions.html" class="flex flex-col items-center gap-0.5 text-brand"><i data-lucide="gauge" class="size-5"></i><span class="text-2xs font-medium">Fahrten</span></a>
+        <a href="#" class="flex flex-col items-center gap-0.5 text-muted-foreground"><i data-lucide="menu" class="size-5"></i><span class="text-2xs">Mehr</span></a>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // same synthetic 1-hour profile as the desktop mock (numbers stay consistent)
+    const N = 900, LIMIT = 90, START = 7 * 3600 + 6 * 60, STEP = 4;
+    let seed = 42;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+    const speeds = new Array(N);
+    for (let i = 0; i < N; i++) {
+      let v;
+      if (i < 25) v = (i / 25) * 48;
+      else if (i < 210) v = 52 + 8 * Math.sin(i / 18) + (rnd() - 0.5) * 10;
+      else if (i < 250) v = 52 - (i - 210) * 0.7;
+      else if (i < 470) v = 84 + 4 * Math.sin(i / 12) + (rnd() - 0.5) * 6;
+      else if (i < 520) v = 86 - (i - 470) * 0.7;
+      else if (i < 660) v = 56 + 9 * Math.sin(i / 15) + (rnd() - 0.5) * 9;
+      else if (i < 830) v = 62 + 6 * Math.sin(i / 20) + (rnd() - 0.5) * 8;
+      else v = 62 - (i - 830) * 0.9;
+      speeds[i] = v;
+    }
+    for (let i = 300; i < 330; i++) speeds[i] = Math.max(speeds[i], LIMIT + Math.sin((i - 300) / 30 * Math.PI) * 14);
+    for (let i = 600; i < 614; i++) speeds[i] = Math.max(speeds[i], LIMIT + Math.sin((i - 600) / 14 * Math.PI) * 8);
+    for (let i = 0; i < N; i++) speeds[i] = Math.max(0, Math.min(108, Math.round(speeds[i])));
+
+    const fmtClock = (sec) => String(Math.floor(sec / 3600)).padStart(2, "0") + ":" + String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+    const fmtDur = (sec) => { const m = Math.floor(sec / 60), s = sec % 60; return (m ? m + " Min " : "") + s + " Sek"; };
+
+    const maxV = Math.max(...speeds);
+    const avgV = Math.round(speeds.reduce((a, b) => a + b, 0) / N);
+    document.getElementById("max").textContent = String(maxV);
+    document.getElementById("avg").textContent = String(avgV);
+
+    const runs = []; let s = -1;
+    for (let i = 0; i < N; i++) { if (speeds[i] > LIMIT) { if (s < 0) s = i; } else if (s >= 0) { runs.push([s, i - 1]); s = -1; } }
+    if (s >= 0) runs.push([s, N - 1]);
+    document.getElementById("ovCount").textContent = String(runs.length);
+
+    // chart geometry (mobile)
+    const W = 360, H = 190, YMAX = 110, P = { l: 26, r: 8, t: 10, b: 22 };
+    const pw = W - P.l - P.r, ph = H - P.t - P.b;
+    const X = (i) => P.l + (i / (N - 1)) * pw;
+    const Y = (v) => P.t + (1 - v / YMAX) * ph;
+
+    let g = `<defs><linearGradient id="spd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#343434" stop-opacity="0.16"/><stop offset="100%" stop-color="#343434" stop-opacity="0.02"/></linearGradient></defs>`;
+    [0, 30, 60, 90].forEach((gy) => {
+      g += `<line x1="${P.l}" y1="${Y(gy)}" x2="${W - P.r}" y2="${Y(gy)}" stroke="#e6e6e6" stroke-dasharray="3 3"/>`;
+      g += `<text x="${P.l - 5}" y="${Y(gy) + 3}" text-anchor="end" font-size="9" fill="#767676">${gy}</text>`;
+    });
+    for (let k = 0; k <= 4; k++) {
+      const i = Math.round((k / 4) * (N - 1));
+      const anchor = k === 0 ? "start" : k === 4 ? "end" : "middle";
+      g += `<text x="${X(i)}" y="${H - 7}" text-anchor="${anchor}" font-size="9" fill="#767676">${fmtClock(START + i * STEP)}</text>`;
+    }
+    runs.forEach(([a, b]) => { g += `<rect x="${X(a).toFixed(1)}" y="${P.t}" width="${Math.max(1.2, X(b) - X(a)).toFixed(1)}" height="${ph}" fill="#ff1900" opacity="0.08"/>`; });
+
+    let area = `M ${X(0)} ${Y(0).toFixed(1)}`;
+    for (let i = 0; i < N; i++) area += ` L ${X(i).toFixed(1)} ${Y(speeds[i]).toFixed(1)}`;
+    area += ` L ${X(N - 1).toFixed(1)} ${Y(0).toFixed(1)} Z`;
+    g += `<path d="${area}" fill="url(#spd)"/>`;
+
+    let line = `M ${X(0)} ${Y(speeds[0]).toFixed(1)}`;
+    for (let i = 1; i < N; i++) line += ` L ${X(i).toFixed(1)} ${Y(speeds[i]).toFixed(1)}`;
+    g += `<path d="${line}" fill="none" stroke="#343434" stroke-width="1.25" stroke-linejoin="round"/>`;
+
+    runs.forEach(([a, b]) => {
+      const a0 = Math.max(0, a - 1), b0 = Math.min(N - 1, b + 1);
+      let p = `M ${X(a0).toFixed(1)} ${Y(speeds[a0]).toFixed(1)}`;
+      for (let i = a0 + 1; i <= b0; i++) p += ` L ${X(i).toFixed(1)} ${Y(speeds[i]).toFixed(1)}`;
+      g += `<path d="${p}" fill="none" stroke="#ff1900" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    });
+
+    g += `<line x1="${P.l}" y1="${Y(LIMIT)}" x2="${W - P.r}" y2="${Y(LIMIT)}" stroke="#fe7d00" stroke-width="1.1" stroke-dasharray="4 4"/>`;
+    document.getElementById("spd").innerHTML = g;
+
+    // overspeed list (compact)
+    document.getElementById("ovList").innerHTML = runs.map(([a, b]) => {
+      const t0 = START + a * STEP, t1 = START + (b + 1) * STEP;
+      const peak = Math.max(...speeds.slice(a, b + 1));
+      const dur = (b - a + 1) * STEP;
+      return `<li class="flex items-center justify-between gap-2 px-3 py-2">
+        <div class="flex flex-col"><span class="text-sm font-medium tnum">${fmtClock(t0)}–${fmtClock(t1)}</span><span class="text-2xs text-muted-foreground">Dauer ${fmtDur(dur)}</span></div>
+        <div class="text-right"><div class="text-sm font-semibold text-status-overdue tnum">${peak} km/h</div><div class="text-2xs text-muted-foreground tnum">+${peak - LIMIT} über Limit</div></div>
+      </li>`;
+    }).join("");
+
+    // activity gantt
+    const acts = [
+      ["Ruhe", 0, 330, "#e6e6e6"], ["Arbeit", 330, 36, "#459af7"], ["Lenken", 366, 60, "#343434"],
+      ["Arbeit", 426, 24, "#459af7"], ["Ruhe", 450, 30, "#e6e6e6"], ["Lenken", 480, 186, "#343434"],
+      ["Arbeit", 666, 24, "#459af7"], ["Ruhe", 690, 750, "#e6e6e6"],
+    ];
+    document.getElementById("gantt").innerHTML = acts.map(([label, start, dur, bg]) =>
+      `<div title="${label}" style="width:${(dur / 1440 * 100).toFixed(3)}%;background:${bg}"></div>`).join("");
+
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>
