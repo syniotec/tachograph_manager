@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SAM Tachograph Manager
 
-## Getting Started
+A compliance dashboard for a German haulage company: it ingests raw tachograph
+`.ddd` downloads, surfaces driving sessions with speed/activity detail, flags
+overspeed events and EU 561 violations, and tracks the recurring legal deadlines
+(driver-card download, vehicle mass-storage download, §57b calibration).
 
-First, run the development server:
+The UI is German-only. Authentication is provided by Supabase; when Supabase
+env vars are left at their placeholder values the auth guard goes inert and the
+app renders as an `ADMIN` of the pilot tenant — which is what makes local and
+Docker runs work without any Supabase project.
+
+## Tech stack
+
+- **Next.js 16** (App Router) + **React 19**, TypeScript (strict)
+- **Prisma** + **PostgreSQL**
+- **Tailwind CSS v4**, **Base UI**, **lucide-react**, **recharts**
+- **next-intl** (German), **Vitest**
+- **pnpm** (pinned via `packageManager`)
+
+## Prerequisites
+
+- **Node.js 20.9+** (the Docker image uses Node 24)
+- **pnpm 10** — `corepack enable` will activate the pinned version automatically
+- A **PostgreSQL** database — either your own, or the one in `docker-compose.yml`
+
+---
+
+## Quick start — Docker (recommended)
+
+This brings up Postgres and the app together; no local Postgres needed.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env          # compose references env_file: .env, so it must exist
+docker compose up -d          # starts Postgres (host port 55432) + the app on :3000
+
+# The container does NOT auto-migrate/seed — run these once:
+docker compose exec app pnpm db:migrate          # apply migrations (auto-seeds company + admin)
+docker compose exec app pnpm db:ingest-fixtures  # load the two real .ddd downloads
+docker compose exec app pnpm db:seed-violations  # demo EU 561 violations
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open <http://localhost:3000>. The Supabase keys in `.env` can stay as
+placeholders — compose overrides `DATABASE_URL` to reach the bundled Postgres,
+and the inert auth guard logs you in as the pilot tenant's admin.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quick start — Local (your own Postgres)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm install
+cp .env.example .env          # set DATABASE_URL / DIRECT_URL to your Postgres
+                              # Supabase keys may stay as placeholders for local dev
 
-## Learn More
+pnpm db:generate              # generate the Prisma client
+pnpm db:migrate               # apply migrations (auto-seeds company + admin)
+pnpm db:ingest-fixtures       # load the two real .ddd downloads
+pnpm db:seed-violations       # demo EU 561 violations
 
-To learn more about Next.js, take a look at the following resources:
+pnpm dev                      # http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+If you want a throwaway Postgres without installing one, start just the DB from
+compose and point `DATABASE_URL`/`DIRECT_URL` at it:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+docker compose up -d db       # Postgres on localhost:55432
+# DATABASE_URL="postgresql://sam:sam@localhost:55432/tacho"
+# DIRECT_URL="postgresql://sam:sam@localhost:55432/tacho"
+```
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Environment variables
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `.env.example` for the full list. The two that matter for local/Docker runs:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Pooled connection used by Prisma Client at runtime |
+| `DIRECT_URL` | Direct connection used by Prisma Migrate |
+
+The `NEXT_PUBLIC_SUPABASE_*` and `SUPABASE_*` keys are only needed once real
+Supabase auth/storage is wired up; placeholders are fine for local development.
+
+## Database scripts
+
+All seed scripts target the pilot tenant (company `1`) and are idempotent.
+
+| Script | What it does |
+| --- | --- |
+| `pnpm db:generate` | Generate the Prisma client |
+| `pnpm db:migrate` | Apply migrations (`prisma migrate dev`, auto-runs `db:seed`) |
+| `pnpm db:seed` | Seed the company + admin user |
+| `pnpm db:ingest-fixtures` | Ingest the two committed `.ddd` downloads → sessions, vehicles, drivers, deadlines (the later file flags as a probable duplicate) |
+| `pnpm db:seed-violations` | Populate demo EU 561 violations |
+
+## Common scripts
+
+| Script | What it does |
+| --- | --- |
+| `pnpm dev` | Start the dev server on :3000 |
+| `pnpm build` | Production build |
+| `pnpm start` | Run the production build |
+| `pnpm lint` | ESLint |
+| `pnpm test` | Run the Vitest suite once |
