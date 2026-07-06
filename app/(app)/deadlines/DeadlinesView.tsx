@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/EmptyState";
 import { StatusChip, deadlineStatusToVariant } from "@/components/domain/StatusChip";
@@ -28,8 +29,12 @@ import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { cn } from "@/lib/utils";
 import { Calibration57bEditor } from "./Calibration57bForm";
 
-const ROW =
+const ROW_ALL =
   "grid grid-cols-[minmax(13rem,1.2fr)_minmax(8rem,1fr)_7rem_8.5rem_8.5rem_2.5rem] items-center gap-3 px-4";
+const ROW_DRIVERS =
+  "grid grid-cols-[minmax(10rem,1.4fr)_10rem_7rem_8.5rem_8.5rem] items-center gap-3 px-4";
+const ROW_VEHICLES =
+  "grid grid-cols-[minmax(10rem,1.4fr)_minmax(8rem,1fr)_7rem_8.5rem_8.5rem_2.5rem] items-center gap-3 px-4";
 
 const TYPE_ICON: Record<DeadlineType, LucideIcon> = {
   DRIVER_CARD_DOWNLOAD: CreditCard,
@@ -47,6 +52,14 @@ const COUNTDOWN_TONE: Record<DeadlineStatus, string> = {
 
 type StatusFilter = "all" | "OVERDUE" | "WARNING" | "INCOMPLETE";
 type TypeFilter = "all" | DeadlineType;
+type Scope = "all" | "drivers" | "vehicles";
+
+// Every DeadlineTracker row is scoped to exactly one entity kind (see
+// recompute.ts): driver-card rows carry a driverId, vehicle / §57b rows carry
+// a vehicleId. Never both.
+function scopeOf(d: DeadlineRow): Exclude<Scope, "all"> {
+  return d.driverId ? "drivers" : "vehicles";
+}
 
 // Driver-card rows name a driver; vehicle / §57b rows name a vehicle.
 function subjectOf(d: DeadlineRow): { label: string; isStub: boolean } {
@@ -82,6 +95,7 @@ export function DeadlinesView({
   nowMs: number;
 }) {
   const t = useTranslations();
+  const [scope, setScope] = useState<Scope>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [query, setQuery] = useState("");
@@ -95,25 +109,39 @@ export function DeadlinesView({
       ),
   );
 
-  const counts = useMemo(
+  const scopeCounts = useMemo(
     () => ({
       all: deadlines.length,
-      OVERDUE: deadlines.filter((d) => d.status === "OVERDUE").length,
-      WARNING: deadlines.filter((d) => d.status === "WARNING").length,
-      INCOMPLETE: deadlines.filter((d) => d.status === "INCOMPLETE").length,
+      drivers: deadlines.filter((d) => scopeOf(d) === "drivers").length,
+      vehicles: deadlines.filter((d) => scopeOf(d) === "vehicles").length,
     }),
     [deadlines],
   );
 
+  const scoped = useMemo(
+    () => (scope === "all" ? deadlines : deadlines.filter((d) => scopeOf(d) === scope)),
+    [deadlines, scope],
+  );
+
+  const counts = useMemo(
+    () => ({
+      all: scoped.length,
+      OVERDUE: scoped.filter((d) => d.status === "OVERDUE").length,
+      WARNING: scoped.filter((d) => d.status === "WARNING").length,
+      INCOMPLETE: scoped.filter((d) => d.status === "INCOMPLETE").length,
+    }),
+    [scoped],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return deadlines.filter((d) => {
+    return scoped.filter((d) => {
       if (statusFilter !== "all" && d.status !== statusFilter) return false;
       if (typeFilter !== "all" && d.type !== typeFilter) return false;
       if (q && !subjectOf(d).label.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [deadlines, statusFilter, typeFilter, query]);
+  }, [scoped, statusFilter, typeFilter, query]);
 
   function toggle(id: string) {
     setExpanded((prev) => {
@@ -124,11 +152,24 @@ export function DeadlinesView({
     });
   }
 
+  // Switching the entity scope can invalidate the current type filter (e.g. a
+  // vehicle-only type while looking at drivers), so reset it alongside.
+  function selectScope(next: Scope) {
+    setScope(next);
+    setTypeFilter("all");
+  }
+
   function reset() {
     setStatusFilter("all");
     setTypeFilter("all");
     setQuery("");
   }
+
+  const scopeTabs: { key: Scope; label: string; count: number }[] = [
+    { key: "all", label: t("deadlines.scopeAll"), count: scopeCounts.all },
+    { key: "drivers", label: t("deadlines.scopeDrivers"), count: scopeCounts.drivers },
+    { key: "vehicles", label: t("deadlines.scopeVehicles"), count: scopeCounts.vehicles },
+  ];
 
   const pills: { key: StatusFilter; label: string; count: number }[] = [
     { key: "all", label: t("deadlines.filterAll"), count: counts.all },
@@ -139,6 +180,29 @@ export function DeadlinesView({
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Entity scope: all / drivers-only / vehicles-only, each with its own
+          table columns below. */}
+      <div className="inline-flex items-center gap-1 self-start rounded-lg border border-border bg-background p-1">
+        {scopeTabs.map((s) => {
+          const active = scope === s.key;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => selectScope(s.key)}
+              aria-pressed={active}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                active ? "bg-ink text-background" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {s.label}
+              <span className={cn("tabular-nums text-xs", active && "opacity-70")}>{s.count}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Toolbar: status segments · type filter · search · export */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="inline-flex items-center rounded-lg border border-border bg-background p-0.5 text-xs">
@@ -164,27 +228,33 @@ export function DeadlinesView({
           })}
         </div>
 
-        <div className="relative">
-          <Filter
-            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-            strokeWidth={2}
-          />
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
-            aria-label={t("deadlines.filterByType")}
-            className="h-8 cursor-pointer rounded-lg border border-border bg-background pr-7 pl-8 text-xs font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            <option value="all">{t("deadlines.allTypes")}</option>
-            <option value="CALIBRATION_57B">{deadlineTypeLabel(t, "CALIBRATION_57B")}</option>
-            <option value="DRIVER_CARD_DOWNLOAD">
-              {deadlineTypeLabel(t, "DRIVER_CARD_DOWNLOAD")}
-            </option>
-            <option value="VEHICLE_MASS_STORAGE">
-              {deadlineTypeLabel(t, "VEHICLE_MASS_STORAGE")}
-            </option>
-          </select>
-        </div>
+        {/* Only one type exists within the drivers scope, so the type filter
+            would be a no-op there — hide it rather than show a dead control. */}
+        {scope !== "drivers" && (
+          <div className="relative">
+            <Filter
+              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+              strokeWidth={2}
+            />
+            <select
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
+              aria-label={t("deadlines.filterByType")}
+              className="h-8 cursor-pointer rounded-lg border border-border bg-background pr-7 pl-8 text-xs font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <option value="all">{t("deadlines.allTypes")}</option>
+              <option value="CALIBRATION_57B">{deadlineTypeLabel(t, "CALIBRATION_57B")}</option>
+              {scope === "all" && (
+                <option value="DRIVER_CARD_DOWNLOAD">
+                  {deadlineTypeLabel(t, "DRIVER_CARD_DOWNLOAD")}
+                </option>
+              )}
+              <option value="VEHICLE_MASS_STORAGE">
+                {deadlineTypeLabel(t, "VEHICLE_MASS_STORAGE")}
+              </option>
+            </select>
+          </div>
+        )}
 
         <InfoTooltip text={t("deadlines.statusTooltip")} />
 
@@ -311,100 +381,260 @@ export function DeadlinesView({
             })}
           </ul>
 
-          {/* Desktop: dense table with expandable §57b editor */}
-          <div className="hidden overflow-hidden rounded-xl border border-border bg-background lg:block">
-            <div
-              className={`${ROW} h-9 border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
-            >
-              <span>{t("deadlines.colType")}</span>
-              <span>{t("deadlines.colSubject")}</span>
-              <span>{t("deadlines.colBasis")}</span>
-              <span>{t("deadlines.colDue")}</span>
-              <span>{t("deadlines.colStatus")}</span>
-              <span className="sr-only">{t("deadlines.colActions")}</span>
-            </div>
+          {/* Desktop: dense table with expandable §57b editor. Column set
+              depends on scope — "all" keeps the original entity-agnostic
+              layout; the scoped views trade the generic "Bezug" column for a
+              clickable, entity-specific one linking to its profile page. */}
+          {scope === "all" && (
+            <div className="hidden overflow-hidden rounded-xl border border-border bg-background lg:block">
+              <div
+                className={`${ROW_ALL} h-9 border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
+              >
+                <span>{t("deadlines.colType")}</span>
+                <span>{t("deadlines.colSubject")}</span>
+                <span>{t("deadlines.colBasis")}</span>
+                <span>{t("deadlines.colDue")}</span>
+                <span>{t("deadlines.colStatus")}</span>
+                <span className="sr-only">{t("deadlines.colActions")}</span>
+              </div>
 
-            <ul className="divide-y divide-border">
-              {filtered.map((d) => {
-                const Icon = TYPE_ICON[d.type];
-                const subj = subjectOf(d);
-                const cd = countdown(t, d.nextDueAt, nowMs);
-                const is57b = d.type === "CALIBRATION_57B" && Boolean(d.vehicleId);
-                const open = expanded.has(d.id);
-                return (
-                  <li key={d.id} className={is57b && open ? "bg-misty/30" : undefined}>
-                    <div className={`${ROW} min-h-12 py-2 text-sm`}>
-                      <span className="inline-flex items-center gap-2.5">
-                        <span
-                          className={cn(
-                            "grid size-7 place-items-center rounded-md",
-                            d.status === "INCOMPLETE"
-                              ? "bg-status-incomplete/12 text-status-incomplete"
-                              : "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          <Icon className="size-4" strokeWidth={2} />
-                        </span>
-                        <span className="font-medium">{deadlineTypeLabel(t, d.type)}</span>
-                      </span>
-                      <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-                        <span className="truncate">{subj.label}</span>
-                        {subj.isStub && <StubBadge t={t} />}
-                      </span>
-                      <span className="tabular-nums text-muted-foreground">
-                        {d.lastCompletedAt ? formatDate(d.lastCompletedAt) : "—"}
-                      </span>
-                      <span className="tabular-nums">
-                        {d.nextDueAt ? formatDate(d.nextDueAt) : "—"}
-                        {cd && (
-                          <span className={cn("block text-2xs font-medium", COUNTDOWN_TONE[d.status])}>
-                            {cd}
-                          </span>
-                        )}
-                      </span>
-                      <span className="flex">
-                        <StatusChip status={deadlineStatusToVariant(d.status)}>
-                          {deadlineStatusLabel(t, d.status)}
-                        </StatusChip>
-                      </span>
-                      <span className="flex justify-end">
-                        {is57b && (
-                          <button
-                            type="button"
-                            onClick={() => toggle(d.id)}
-                            aria-expanded={open}
-                            aria-label={t("deadlines.toggle57bEditor")}
+              <ul className="divide-y divide-border">
+                {filtered.map((d) => {
+                  const Icon = TYPE_ICON[d.type];
+                  const subj = subjectOf(d);
+                  const cd = countdown(t, d.nextDueAt, nowMs);
+                  const is57b = d.type === "CALIBRATION_57B" && Boolean(d.vehicleId);
+                  const open = expanded.has(d.id);
+                  return (
+                    <li key={d.id} className={is57b && open ? "bg-misty/30" : undefined}>
+                      <div className={`${ROW_ALL} min-h-12 py-2 text-sm`}>
+                        <span className="inline-flex items-center gap-2.5">
+                          <span
                             className={cn(
-                              "grid size-7 cursor-pointer place-items-center rounded-md transition-colors hover:bg-muted hover:text-foreground",
-                              open ? "text-status-incomplete" : "text-muted-foreground",
+                              "grid size-7 place-items-center rounded-md",
+                              d.status === "INCOMPLETE"
+                                ? "bg-status-incomplete/12 text-status-incomplete"
+                                : "bg-muted text-muted-foreground",
                             )}
                           >
-                            {open ? (
-                              <ChevronUp className="size-4" />
-                            ) : (
-                              <ChevronDown className="size-4" />
-                            )}
-                          </button>
-                        )}
-                      </span>
-                    </div>
-                    {is57b && open && d.vehicleId && (
-                      <div className="px-4 pb-4">
-                        <Calibration57bEditor
-                          vehicleId={d.vehicleId}
-                          subject={subj.label}
-                          lastCompletedAt={d.lastCompletedAt}
-                          intervalDays={d.intervalDays}
-                          nowMs={nowMs}
-                          onClose={() => toggle(d.id)}
-                        />
+                            <Icon className="size-4" strokeWidth={2} />
+                          </span>
+                          <span className="font-medium">{deadlineTypeLabel(t, d.type)}</span>
+                        </span>
+                        <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
+                          <span className="truncate">{subj.label}</span>
+                          {subj.isStub && <StubBadge t={t} />}
+                        </span>
+                        <span className="tabular-nums text-muted-foreground">
+                          {d.lastCompletedAt ? formatDate(d.lastCompletedAt) : "—"}
+                        </span>
+                        <span className="tabular-nums">
+                          {d.nextDueAt ? formatDate(d.nextDueAt) : "—"}
+                          {cd && (
+                            <span
+                              className={cn("block text-2xs font-medium", COUNTDOWN_TONE[d.status])}
+                            >
+                              {cd}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex">
+                          <StatusChip status={deadlineStatusToVariant(d.status)}>
+                            {deadlineStatusLabel(t, d.status)}
+                          </StatusChip>
+                        </span>
+                        <span className="flex justify-end">
+                          {is57b && (
+                            <button
+                              type="button"
+                              onClick={() => toggle(d.id)}
+                              aria-expanded={open}
+                              aria-label={t("deadlines.toggle57bEditor")}
+                              className={cn(
+                                "grid size-7 cursor-pointer place-items-center rounded-md transition-colors hover:bg-muted hover:text-foreground",
+                                open ? "text-status-incomplete" : "text-muted-foreground",
+                              )}
+                            >
+                              {open ? (
+                                <ChevronUp className="size-4" />
+                              ) : (
+                                <ChevronDown className="size-4" />
+                              )}
+                            </button>
+                          )}
+                        </span>
                       </div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                      {is57b && open && d.vehicleId && (
+                        <div className="px-4 pb-4">
+                          <Calibration57bEditor
+                            vehicleId={d.vehicleId}
+                            subject={subj.label}
+                            lastCompletedAt={d.lastCompletedAt}
+                            intervalDays={d.intervalDays}
+                            nowMs={nowMs}
+                            onClose={() => toggle(d.id)}
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {scope === "drivers" && (
+            <div className="hidden overflow-hidden rounded-xl border border-border bg-background lg:block">
+              <div
+                className={`${ROW_DRIVERS} h-9 border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
+              >
+                <span>{t("drivers.colDriver")}</span>
+                <span>{t("drivers.colCardNumber")}</span>
+                <span>{t("deadlines.colBasis")}</span>
+                <span>{t("deadlines.colDue")}</span>
+                <span>{t("deadlines.colStatus")}</span>
+              </div>
+
+              <ul className="divide-y divide-border">
+                {filtered.map((d) => {
+                  const cd = countdown(t, d.nextDueAt, nowMs);
+                  return (
+                    <li key={d.id}>
+                      <Link
+                        href={d.driverId ? `/drivers/${d.driverId}` : "#"}
+                        className={`${ROW_DRIVERS} min-h-12 py-2 text-sm transition-colors hover:bg-muted/40`}
+                      >
+                        <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                          <span className="truncate">{driverLabel(d.driver)}</span>
+                          {d.driver?.isStub && <StubBadge t={t} />}
+                        </span>
+                        <span className="tabular-nums text-muted-foreground">
+                          {d.driver?.cardNumber ?? t("drivers.noCard")}
+                        </span>
+                        <span className="tabular-nums text-muted-foreground">
+                          {d.lastCompletedAt ? formatDate(d.lastCompletedAt) : "—"}
+                        </span>
+                        <span className="tabular-nums">
+                          {d.nextDueAt ? formatDate(d.nextDueAt) : "—"}
+                          {cd && (
+                            <span
+                              className={cn("block text-2xs font-medium", COUNTDOWN_TONE[d.status])}
+                            >
+                              {cd}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex">
+                          <StatusChip status={deadlineStatusToVariant(d.status)}>
+                            {deadlineStatusLabel(t, d.status)}
+                          </StatusChip>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {scope === "vehicles" && (
+            <div className="hidden overflow-hidden rounded-xl border border-border bg-background lg:block">
+              <div
+                className={`${ROW_VEHICLES} h-9 border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
+              >
+                <span>{t("deadlines.colType")}</span>
+                <span>{t("vehicles.colRegistration")}</span>
+                <span>{t("deadlines.colBasis")}</span>
+                <span>{t("deadlines.colDue")}</span>
+                <span>{t("deadlines.colStatus")}</span>
+                <span className="sr-only">{t("deadlines.colActions")}</span>
+              </div>
+
+              <ul className="divide-y divide-border">
+                {filtered.map((d) => {
+                  const Icon = TYPE_ICON[d.type];
+                  const cd = countdown(t, d.nextDueAt, nowMs);
+                  const is57b = d.type === "CALIBRATION_57B" && Boolean(d.vehicleId);
+                  const open = expanded.has(d.id);
+                  return (
+                    <li key={d.id} className={is57b && open ? "bg-misty/30" : undefined}>
+                      <div className={`${ROW_VEHICLES} min-h-12 py-2 text-sm`}>
+                        <span className="inline-flex items-center gap-2.5">
+                          <span
+                            className={cn(
+                              "grid size-7 place-items-center rounded-md",
+                              d.status === "INCOMPLETE"
+                                ? "bg-status-incomplete/12 text-status-incomplete"
+                                : "bg-muted text-muted-foreground",
+                            )}
+                          >
+                            <Icon className="size-4" strokeWidth={2} />
+                          </span>
+                          <span className="font-medium">{deadlineTypeLabel(t, d.type)}</span>
+                        </span>
+                        <Link
+                          href={d.vehicleId ? `/vehicles/${d.vehicleId}` : "#"}
+                          className="truncate text-muted-foreground hover:text-foreground hover:underline"
+                        >
+                          {vehicleLabel(d.vehicle)}
+                        </Link>
+                        <span className="tabular-nums text-muted-foreground">
+                          {d.lastCompletedAt ? formatDate(d.lastCompletedAt) : "—"}
+                        </span>
+                        <span className="tabular-nums">
+                          {d.nextDueAt ? formatDate(d.nextDueAt) : "—"}
+                          {cd && (
+                            <span
+                              className={cn("block text-2xs font-medium", COUNTDOWN_TONE[d.status])}
+                            >
+                              {cd}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex">
+                          <StatusChip status={deadlineStatusToVariant(d.status)}>
+                            {deadlineStatusLabel(t, d.status)}
+                          </StatusChip>
+                        </span>
+                        <span className="flex justify-end">
+                          {is57b && (
+                            <button
+                              type="button"
+                              onClick={() => toggle(d.id)}
+                              aria-expanded={open}
+                              aria-label={t("deadlines.toggle57bEditor")}
+                              className={cn(
+                                "grid size-7 cursor-pointer place-items-center rounded-md transition-colors hover:bg-muted hover:text-foreground",
+                                open ? "text-status-incomplete" : "text-muted-foreground",
+                              )}
+                            >
+                              {open ? (
+                                <ChevronUp className="size-4" />
+                              ) : (
+                                <ChevronDown className="size-4" />
+                              )}
+                            </button>
+                          )}
+                        </span>
+                      </div>
+                      {is57b && open && d.vehicleId && (
+                        <div className="px-4 pb-4">
+                          <Calibration57bEditor
+                            vehicleId={d.vehicleId}
+                            subject={vehicleLabel(d.vehicle)}
+                            lastCompletedAt={d.lastCompletedAt}
+                            intervalDays={d.intervalDays}
+                            nowMs={nowMs}
+                            onClose={() => toggle(d.id)}
+                          />
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </>
       )}
 

@@ -20,7 +20,7 @@ function row(over: Partial<DeadlineRow>): DeadlineRow {
     vehicleId: null,
     driverId: "drv1",
     vehicle: null,
-    driver: { firstName: "Gerd", lastName: "Walter", isStub: false },
+    driver: { firstName: "Gerd", lastName: "Walter", isStub: false, cardNumber: "DE12345678901234" },
     ...over,
   };
 }

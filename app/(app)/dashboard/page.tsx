@@ -1,6 +1,6 @@
-import { ChevronRight } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { SectionHeader } from "@/components/domain/SectionHeader";
 import { StatusChip, deadlineStatusToVariant } from "@/components/domain/StatusChip";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { getSessionCompanyId } from "@/lib/auth/session";
@@ -98,29 +98,6 @@ function MiniStat({ label, value }: { label: string; value: number }) {
 function deadlineSubject(d: DeadlineRow): string {
   if (d.driverId && d.driver) return driverLabel(d.driver);
   return vehicleLabel(d.vehicle);
-}
-
-function SectionHeader({
-  title,
-  href,
-  allLabel,
-}: {
-  title: string;
-  href: string;
-  allLabel: string;
-}) {
-  return (
-    <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-      <Link
-        href={href}
-        className="inline-flex items-center gap-0.5 text-xs text-muted-foreground hover:text-foreground"
-      >
-        {allLabel}
-        <ChevronRight className="size-3.5" strokeWidth={2} />
-      </Link>
-    </div>
-  );
 }
 
 export default async function DashboardPage() {

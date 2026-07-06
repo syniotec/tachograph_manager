@@ -13,7 +13,12 @@ export interface DeadlineRow {
   vehicleId: string | null;
   driverId: string | null;
   vehicle: { registration: string | null; vuSerial: string | null } | null;
-  driver: { firstName: string | null; lastName: string | null; isStub: boolean } | null;
+  driver: {
+    firstName: string | null;
+    lastName: string | null;
+    isStub: boolean;
+    cardNumber: string | null;
+  } | null;
 }
 
 // Worst-first: the urgent compliance gaps belong at the top of the table.
@@ -37,7 +42,7 @@ export async function listDeadlines(companyId: number): Promise<DeadlineRow[]> {
       vehicleId: true,
       driverId: true,
       vehicle: { select: { registration: true, vuSerial: true } },
-      driver: { select: { firstName: true, lastName: true, isStub: true } },
+      driver: { select: { firstName: true, lastName: true, isStub: true, cardNumber: true } },
     },
   });
 

@@ -39,30 +39,32 @@ export default async function VehiclesPage() {
             {/* Mobile / tablet: stacked cards */}
             <ul className="flex flex-col gap-2 lg:hidden">
               {vehicles.map((v) => (
-                <li
-                  key={v.id}
-                  className="flex flex-col gap-1.5 rounded-lg border border-border bg-background p-3"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">{vehicleLabel(v)}</span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {t("vehicles.tripCount", { count: v.sessionCount })}
-                    </span>
-                  </div>
-                  {v.manufacturer && (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {v.manufacturer}
-                    </span>
-                  )}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                    <span className="tabular-nums">{v.vuSerial ?? "—"}</span>
-                    <span>
-                      {t("vehicles.calibrationPrefix")}{" "}
-                      <span className="tabular-nums">
-                        {v.calibrationDate57b ? formatDate(v.calibrationDate57b) : "—"}
+                <li key={v.id}>
+                  <Link
+                    href={`/vehicles/${v.id}`}
+                    className="flex cursor-pointer flex-col gap-1.5 rounded-lg border border-border bg-background p-3 transition-colors hover:border-ring/50 hover:bg-muted/40"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium">{vehicleLabel(v)}</span>
+                      <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {t("vehicles.tripCount", { count: v.sessionCount })}
                       </span>
-                    </span>
-                  </div>
+                    </div>
+                    {v.manufacturer && (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {v.manufacturer}
+                      </span>
+                    )}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                      <span className="tabular-nums">{v.vuSerial ?? "—"}</span>
+                      <span>
+                        {t("vehicles.calibrationPrefix")}{" "}
+                        <span className="tabular-nums">
+                          {v.calibrationDate57b ? formatDate(v.calibrationDate57b) : "—"}
+                        </span>
+                      </span>
+                    </div>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -81,18 +83,23 @@ export default async function VehiclesPage() {
 
               <ul className="divide-y divide-border">
                 {vehicles.map((v) => (
-                  <li key={v.id} className={`${ROW} h-12 min-w-[48rem] text-sm`}>
-                    <span className="truncate font-medium">{vehicleLabel(v)}</span>
-                    <span className="truncate text-muted-foreground">
-                      {v.manufacturer ?? "—"}
-                    </span>
-                    <span className="truncate tabular-nums text-muted-foreground">
-                      {v.vuSerial ?? "—"}
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {v.calibrationDate57b ? formatDate(v.calibrationDate57b) : "—"}
-                    </span>
-                    <span className="text-right tabular-nums">{v.sessionCount}</span>
+                  <li key={v.id}>
+                    <Link
+                      href={`/vehicles/${v.id}`}
+                      className={`${ROW} h-12 min-w-[48rem] cursor-pointer text-sm transition-colors hover:bg-muted/40`}
+                    >
+                      <span className="truncate font-medium">{vehicleLabel(v)}</span>
+                      <span className="truncate text-muted-foreground">
+                        {v.manufacturer ?? "—"}
+                      </span>
+                      <span className="truncate tabular-nums text-muted-foreground">
+                        {v.vuSerial ?? "—"}
+                      </span>
+                      <span className="tabular-nums text-muted-foreground">
+                        {v.calibrationDate57b ? formatDate(v.calibrationDate57b) : "—"}
+                      </span>
+                      <span className="text-right tabular-nums">{v.sessionCount}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>

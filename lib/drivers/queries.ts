@@ -1,3 +1,4 @@
+import type { ParseStatus } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
 
 export interface DriverRow {
@@ -47,4 +48,76 @@ export async function listDrivers(companyId: number): Promise<DriverRow[]> {
       const bt = b.lastSessionAt?.getTime() ?? 0;
       return bt - at;
     });
+}
+
+export interface DriverFileRow {
+  id: string;
+  originalName: string;
+  uploadedAt: Date;
+  parseStatus: ParseStatus;
+  lastActivityAt: Date | null;
+  coverageStart: Date | null;
+  isProbableDuplicate: boolean;
+}
+
+export interface DriverDetail extends DriverRow {
+  overspeedSessionCount: number;
+  files: DriverFileRow[];
+}
+
+// Single-driver profile: identity, activity stats, and the card downloads
+// (TachoFile rows keyed by card number) that fed this driver's data. Returns
+// null for a missing id or one scoped to another company (tenant guard).
+export async function getDriverDetail(
+  companyId: number,
+  id: string,
+): Promise<DriverDetail | null> {
+  const d = await prisma.driver.findFirst({
+    where: { id, companyId },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      cardNumber: true,
+      isStub: true,
+      _count: { select: { sessions: true } },
+      sessions: {
+        orderBy: { startedAt: "desc" },
+        take: 1,
+        select: { startedAt: true },
+      },
+    },
+  });
+  if (!d) return null;
+
+  const [overspeedSessionCount, files] = await Promise.all([
+    prisma.drivingSession.count({ where: { companyId, driverId: id, hasOverspeed: true } }),
+    d.cardNumber
+      ? prisma.tachoFile.findMany({
+          where: { companyId, cardNumber: d.cardNumber },
+          orderBy: { uploadedAt: "desc" },
+          select: {
+            id: true,
+            originalName: true,
+            uploadedAt: true,
+            parseStatus: true,
+            lastActivityAt: true,
+            coverageStart: true,
+            isProbableDuplicate: true,
+          },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  return {
+    id: d.id,
+    firstName: d.firstName,
+    lastName: d.lastName,
+    cardNumber: d.cardNumber,
+    isStub: d.isStub,
+    sessionCount: d._count.sessions,
+    lastSessionAt: d.sessions[0]?.startedAt ?? null,
+    overspeedSessionCount,
+    files,
+  };
 }

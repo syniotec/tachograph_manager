@@ -24,9 +24,14 @@ export interface SessionListItem {
 export async function listSessions(
   companyId: number,
   limit?: number,
+  filter?: { vehicleId?: string; driverId?: string },
 ): Promise<SessionListItem[]> {
   const rows = await prisma.drivingSession.findMany({
-    where: { companyId },
+    where: {
+      companyId,
+      vehicleId: filter?.vehicleId,
+      driverId: filter?.driverId,
+    },
     orderBy: { startedAt: "desc" },
     take: limit,
     select: {

@@ -51,23 +51,25 @@ export default async function DriversPage() {
             {/* Mobile / tablet: stacked cards */}
             <ul className="flex flex-col gap-2 lg:hidden">
               {drivers.map((d) => (
-                <li
-                  key={d.id}
-                  className="flex flex-col gap-1.5 rounded-lg border border-border bg-background p-3"
-                >
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate font-medium">{driverLabel(d)}</span>
-                    {d.isStub && <StubBadge t={t} />}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                    <span className="tabular-nums">{d.cardNumber ?? t("drivers.noCard")}</span>
-                    <span className="tabular-nums">
-                      {t("drivers.tripCount", { count: d.sessionCount })}
-                    </span>
-                    <span className="tabular-nums">
-                      {d.lastSessionAt ? formatDate(d.lastSessionAt) : "—"}
-                    </span>
-                  </div>
+                <li key={d.id}>
+                  <Link
+                    href={`/drivers/${d.id}`}
+                    className="flex cursor-pointer flex-col gap-1.5 rounded-lg border border-border bg-background p-3 transition-colors hover:border-ring/50 hover:bg-muted/40"
+                  >
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-medium">{driverLabel(d)}</span>
+                      {d.isStub && <StubBadge t={t} />}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+                      <span className="tabular-nums">{d.cardNumber ?? t("drivers.noCard")}</span>
+                      <span className="tabular-nums">
+                        {t("drivers.tripCount", { count: d.sessionCount })}
+                      </span>
+                      <span className="tabular-nums">
+                        {d.lastSessionAt ? formatDate(d.lastSessionAt) : "—"}
+                      </span>
+                    </div>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -85,18 +87,23 @@ export default async function DriversPage() {
 
               <ul className="divide-y divide-border">
                 {drivers.map((d) => (
-                  <li key={d.id} className={`${ROW} h-12 min-w-[40rem] text-sm`}>
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate font-medium">{driverLabel(d)}</span>
-                      {d.isStub && <StubBadge t={t} />}
-                    </span>
-                    <span className="truncate tabular-nums text-muted-foreground">
-                      {d.cardNumber ?? "—"}
-                    </span>
-                    <span className="text-right tabular-nums">{d.sessionCount}</span>
-                    <span className="text-right tabular-nums text-muted-foreground">
-                      {d.lastSessionAt ? formatDate(d.lastSessionAt) : "—"}
-                    </span>
+                  <li key={d.id}>
+                    <Link
+                      href={`/drivers/${d.id}`}
+                      className={`${ROW} h-12 min-w-[40rem] cursor-pointer text-sm transition-colors hover:bg-muted/40`}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate font-medium">{driverLabel(d)}</span>
+                        {d.isStub && <StubBadge t={t} />}
+                      </span>
+                      <span className="truncate tabular-nums text-muted-foreground">
+                        {d.cardNumber ?? "—"}
+                      </span>
+                      <span className="text-right tabular-nums">{d.sessionCount}</span>
+                      <span className="text-right tabular-nums text-muted-foreground">
+                        {d.lastSessionAt ? formatDate(d.lastSessionAt) : "—"}
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>
