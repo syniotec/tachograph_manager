@@ -47,7 +47,8 @@
     "reset": "Reset",
     "cancel": "Cancel",
     "retry": "Try again",
-    "open": "Open"
+    "open": "Open",
+    "edit": "Edit"
   },
   "status": {
     "ok": "OK",
@@ -121,6 +122,7 @@
   "labels": {
     "deadlineType": {
       "DRIVER_CARD_DOWNLOAD": "Driver card download",
+      "DRIVER_CARD_EXPIRY": "Driver card expiry",
       "VEHICLE_MASS_STORAGE": "Mass storage download",
       "CALIBRATION_57B": "§57b inspection"
     },
@@ -323,6 +325,8 @@
     "detail": {
       "backToAll": "All vehicles",
       "noManufacturer": "Manufacturer unknown",
+      "operator": "Operator",
+      "workshopCard": "Workshop/company card",
       "statVin": "VIN",
       "statVuSerial": "VU serial number",
       "statTrips": "Trips",
@@ -338,6 +342,17 @@
       "filesEmptyDescription": "This vehicle's imported mass-storage downloads appear here.",
       "probableDuplicate": "Possible duplicate",
       "uploadedAt": "Imported on"
+    },
+    "edit": {
+      "registration": "Registration",
+      "vin": "VIN",
+      "manufacturer": "Manufacturer",
+      "vuSerial": "Device identifier (VU serial)",
+      "vuSerialHint": "e.g. DU00000920439300",
+      "errorMissing": "Vehicle missing.",
+      "errorNotFound": "Vehicle not found.",
+      "errorSerialFormat": "Invalid VU serial (format: D + U/W + 14 digits).",
+      "errorSerialTaken": "That VU serial is already assigned to another vehicle."
     }
   },
   "drivers": {
@@ -356,6 +371,7 @@
     "detail": {
       "backToAll": "All drivers",
       "statCardNumber": "Card number",
+      "statCardExpiry": "Card expiry",
       "statTrips": "Trips",
       "statOverspeed": "Overspeed events",
       "statLastActivity": "Last activity",
@@ -367,6 +383,18 @@
       "filesHeading": "Driver-card downloads",
       "filesEmptyTitle": "No downloads yet",
       "filesEmptyDescription": "This driver's imported card downloads appear here."
+    },
+    "edit": {
+      "firstName": "First name",
+      "lastName": "Last name",
+      "cardNumber": "Card number",
+      "cardNumberHint": "e.g. DF00031982670001",
+      "cardExpiry": "Card expiry",
+      "errorMissing": "Driver missing.",
+      "errorNotFound": "Driver not found.",
+      "errorCardFormat": "Invalid card number (format: 2 letters + 14 digits).",
+      "errorCardTaken": "That card number is already assigned to another driver.",
+      "errorDateInvalid": "Invalid date."
     }
   },
   "violations": {
@@ -381,6 +409,7 @@
     "tileDrivers": "Affected drivers",
     "tileDriversSub": "with violations",
     "tileVehicles": "Affected vehicles",
+    "tileVehiclesSub": "with violations",
     "allViolations": "All violations",
     "colDate": "Date",
     "colDriver": "Driver",
@@ -390,9 +419,18 @@
     "codePrefix": "EU 561 · {code}",
     "severityTooltip": "EU 561 breaches are graded into four levels: minor (MI), serious (SI), very serious (VSI) and most serious (MSI).",
     "charts": {
+      "overTime": "Violations over time",
+      "overTimeTooltip": "Weekly violations over the last 12 weeks, stacked by severity.",
+      "perWeekAvg": "avg {avg}/week",
+      "weekTooltip": "Week of {date} · {count} violations",
       "bySeverity": "Distribution by severity",
+      "severityTotal": "{total} violations in total",
+      "violationsLabel": "Violations",
+      "byType": "By violation type",
+      "byDriver": "By driver",
       "byVehicle": "By vehicle",
-      "footnote": "Bars stacked by severity · length relative to the worst vehicle."
+      "noneYet": "No violations recorded yet.",
+      "footnote": "Top 8 · bars stacked by severity, length relative to the highest."
     },
     "code": {
       "art6-1": "Daily driving time exceeded",

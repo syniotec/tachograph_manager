@@ -14,6 +14,7 @@ import { listSessions } from "@/lib/sessions/queries";
 export type NotificationIcon =
   | "hard-drive-download"
   | "id-card"
+  | "calendar-clock"
   | "wrench"
   | "gauge"
   | "file-check";
@@ -39,6 +40,7 @@ export interface NotificationFeed {
 
 const DEADLINE_ICON: Record<DeadlineType, NotificationIcon> = {
   DRIVER_CARD_DOWNLOAD: "id-card",
+  DRIVER_CARD_EXPIRY: "calendar-clock",
   VEHICLE_MASS_STORAGE: "hard-drive-download",
   CALIBRATION_57B: "wrench",
 };

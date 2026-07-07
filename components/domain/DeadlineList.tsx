@@ -1,7 +1,13 @@
 "use client";
 
 import type { DeadlineType } from "@prisma/client";
-import { CreditCard, HardDriveDownload, type LucideIcon, Wrench } from "lucide-react";
+import {
+  CalendarClock,
+  CreditCard,
+  HardDriveDownload,
+  type LucideIcon,
+  Wrench,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Calibration57bEditor } from "@/app/(app)/deadlines/Calibration57bForm";
@@ -16,6 +22,7 @@ import { cn } from "@/lib/utils";
 
 const TYPE_ICON: Record<DeadlineType, LucideIcon> = {
   DRIVER_CARD_DOWNLOAD: CreditCard,
+  DRIVER_CARD_EXPIRY: CalendarClock,
   VEHICLE_MASS_STORAGE: HardDriveDownload,
   CALIBRATION_57B: Wrench,
 };

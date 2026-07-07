@@ -97,6 +97,17 @@ function offsetForStatus(
   return rand(1, Math.max(1, intervalDays - warningDays - 1));
 }
 
+// Card-expiry is a fixed future due date (interval 0, 60-day warning window in
+// compute.ts). Cards are valid ~5 years, so OK dates sit well in the future;
+// WARNING lands inside the 60-day window and OVERDUE is already expired, so the
+// DRIVER_CARD_EXPIRY deadline is demoable across every status bucket.
+const CARD_EXPIRY_WARNING_DAYS = 60;
+function expiryForStatus(status: "OVERDUE" | "WARNING" | "OK", nowMs: number): Date {
+  if (status === "OVERDUE") return new Date(nowMs - rand(1, 120) * DAY_MS);
+  if (status === "WARNING") return new Date(nowMs + rand(0, CARD_EXPIRY_WARNING_DAYS) * DAY_MS);
+  return new Date(nowMs + rand(CARD_EXPIRY_WARNING_DAYS + 30, 5 * 365) * DAY_MS);
+}
+
 // One byte per second, wobbling around a target with an occasional forced
 // overspeed burst — mirrors the shape parse.ts expects (see lib/ddd/parse.ts).
 // Non-forced sessions are hard-capped comfortably under OVERSPEED_KMH: over a
@@ -214,6 +225,9 @@ async function main() {
       id,
       companyId: COMPANY_ID,
       cardNumber: mockCardNumber(j),
+      // Offset the status seed so a driver's card-expiry status is independent
+      // of their download status (an OK download can still have a WARNING expiry).
+      cardExpiryDate: expiryForStatus(pickStatus4(j + 3), now.getTime()),
       firstName: pick(FIRST_NAMES),
       lastName: pick(LAST_NAMES),
       isStub: false,
@@ -341,6 +355,7 @@ async function main() {
   const deadlines = await recomputeDeadlines(COMPANY_ID, now);
   console.log(
     `Deadlines recomputed: driverCard=${deadlines.driverCardDeadlines} ` +
+      `cardExpiry=${deadlines.driverCardExpiryDeadlines} ` +
       `massStorage=${deadlines.vehicleMassStorageDeadlines} §57b=${deadlines.calibration57bDeadlines}`,
   );
 

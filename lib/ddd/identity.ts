@@ -2,9 +2,17 @@ import { TachoIdentity } from "./types";
 
 const CARD_RE = /[A-Z]{2}[0-9]{14}/g;
 const VU_RE = /D[UW][0-9]{14}/g;
+// Workshop (W) / company (C) card recorded on the VU — distinct from the DU
+// unit serial and the DF driver card. Same 16-char card-number shape.
+const WORKSHOP_CARD_RE = /D[WC][0-9]{14}/g;
 // VIN charset excludes I, O, Q per ISO 3779.
 const VIN_RE = /[A-HJ-NPR-Z0-9]{17}/g;
 const REG_MARKER = "VER ";
+
+// TimeReal is 4 big-endian seconds since the Unix epoch. Bound decoded card
+// dates to a sane window so a misaligned read yields null rather than a bogus year.
+const TIMEREAL_MIN = Math.floor(Date.UTC(2000, 0, 1) / 1000);
+const TIMEREAL_MAX = Math.floor(Date.UTC(2050, 0, 1) / 1000);
 
 interface PrintableRun {
   text: string;
@@ -93,6 +101,27 @@ function extractDriverName(
   return name || null;
 }
 
+// The driver-card expiry is the 4-byte TimeReal inside the card record, sitting
+// immediately after the 16-char card number and its 1-byte generation index. We
+// anchor on the same \x01\x0D<cardNumber> marker the name extractor uses; its
+// first occurrence is the genuine insertion/withdrawal record (later matches are
+// activity references without this layout). Returns null if out of range.
+function extractCardExpiry(
+  buf: Buffer,
+  text: string,
+  cardNumber: string | null,
+): Date | null {
+  if (!cardNumber) return null;
+  const marker = "\x01\x0d" + cardNumber;
+  const p = text.indexOf(marker);
+  if (p < 0) return null;
+  const off = p + 2 + cardNumber.length + 1; // \x01\x0D + number + generation byte
+  if (off + 4 > buf.length) return null;
+  const secs = buf.readUInt32BE(off);
+  if (secs < TIMEREAL_MIN || secs > TIMEREAL_MAX) return null;
+  return new Date(secs * 1000);
+}
+
 // Company is the first \x01<name>\x01<address> pair where both sides are
 // printable. This skips the VIN and registration runs, whose following byte
 // is not \x01 or whose "address" side is binary.
@@ -162,12 +191,16 @@ export function extractIdentity(buf: Buffer, footerStart = 0): TachoIdentity {
   );
   const registration = extractRegistration(text);
   const driverName = extractDriverName(buf, text, cardNumber);
+  const cardExpiryDate = extractCardExpiry(buf, text, cardNumber);
+  const workshopCardNumber = mostFrequent(matchAll(text, WORKSHOP_CARD_RE));
   const { companyName, companyAddress } = extractCompany(buf);
   const manufacturer = extractManufacturer(buf, footerStart, companyName);
 
   return {
     cardNumber,
+    cardExpiryDate,
     vuSerials,
+    workshopCardNumber,
     vin,
     registration,
     driverName,

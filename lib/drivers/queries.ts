@@ -61,6 +61,7 @@ export interface DriverFileRow {
 }
 
 export interface DriverDetail extends DriverRow {
+  cardExpiryDate: Date | null;
   overspeedSessionCount: number;
   files: DriverFileRow[];
 }
@@ -79,6 +80,7 @@ export async function getDriverDetail(
       firstName: true,
       lastName: true,
       cardNumber: true,
+      cardExpiryDate: true,
       isStub: true,
       _count: { select: { sessions: true } },
       sessions: {
@@ -114,6 +116,7 @@ export async function getDriverDetail(
     firstName: d.firstName,
     lastName: d.lastName,
     cardNumber: d.cardNumber,
+    cardExpiryDate: d.cardExpiryDate,
     isStub: d.isStub,
     sessionCount: d._count.sessions,
     lastSessionAt: d.sessions[0]?.startedAt ?? null,

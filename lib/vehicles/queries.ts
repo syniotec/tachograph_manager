@@ -59,6 +59,8 @@ export interface VehicleFileRow {
   lastActivityAt: Date | null;
   coverageStart: Date | null;
   isProbableDuplicate: boolean;
+  workshopCardNumber: string | null;
+  operatorName: string | null;
 }
 
 export interface VehicleDetail extends VehicleRow {
@@ -106,6 +108,8 @@ export async function getVehicleDetail(
             lastActivityAt: true,
             coverageStart: true,
             isProbableDuplicate: true,
+            workshopCardNumber: true,
+            operatorName: true,
           },
         })
       : Promise.resolve([]),

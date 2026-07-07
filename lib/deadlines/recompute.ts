@@ -9,6 +9,7 @@ import { computeStatus } from "./compute";
 
 export interface RecomputeSummary {
   driverCardDeadlines: number;
+  driverCardExpiryDeadlines: number;
   vehicleMassStorageDeadlines: number;
   calibration57bDeadlines: number;
 }
@@ -61,7 +62,7 @@ export async function recomputeDeadlines(
   });
   const drivers = await prisma.driver.findMany({
     where: { companyId, cardNumber: { not: null } },
-    select: { id: true, cardNumber: true },
+    select: { id: true, cardNumber: true, cardExpiryDate: true },
   });
   const driverByCard = new Map(drivers.map((d) => [d.cardNumber, d.id]));
 
@@ -79,6 +80,24 @@ export async function recomputeDeadlines(
       now,
     });
     driverCardDeadlines++;
+  }
+
+  // --- driver-card expiry clocks ---
+  // Fixed due date = the card's own expiry (decoded from the .ddd). Only drivers
+  // with a known expiry get a row: unlike §57b there's no manual-entry path to
+  // fix a missing one, so an INCOMPLETE row would be a dead end rather than a prompt.
+  let driverCardExpiryDeadlines = 0;
+  for (const d of drivers) {
+    if (!d.cardExpiryDate) continue;
+    await upsertDeadline({
+      companyId,
+      type: "DRIVER_CARD_EXPIRY",
+      vehicleId: null,
+      driverId: d.id,
+      lastCompletedAt: d.cardExpiryDate,
+      now,
+    });
+    driverCardExpiryDeadlines++;
   }
 
   // --- vehicle mass-storage clocks ---
@@ -129,6 +148,7 @@ export async function recomputeDeadlines(
 
   return {
     driverCardDeadlines,
+    driverCardExpiryDeadlines,
     vehicleMassStorageDeadlines,
     calibration57bDeadlines,
   };

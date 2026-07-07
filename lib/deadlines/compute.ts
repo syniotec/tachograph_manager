@@ -13,16 +13,21 @@ export const MS_PER_DAY = 86_400_000;
 // Legal re-download / re-calibration intervals.
 // DRIVER_CARD_DOWNLOAD is 28d for Gen1 cards (56 for Gen2); intervalDays on the
 // row keeps it configurable, but these are the defaults the engine seeds with.
+// DRIVER_CARD_EXPIRY has no interval: the basis IS the due date (the card's own
+// expiry), so interval 0 makes nextDueAt == the expiry date.
 export const INTERVAL_DAYS: Record<DeadlineType, number> = {
   DRIVER_CARD_DOWNLOAD: 28,
+  DRIVER_CARD_EXPIRY: 0,
   VEHICLE_MASS_STORAGE: 90,
   CALIBRATION_57B: 730, // 2 years
 };
 
 // How many days before the due date we flip OK → WARNING. Wider windows for the
-// slower-moving clocks so a fleet manager gets a useful lead time.
+// slower-moving clocks so a fleet manager gets a useful lead time. Card renewal
+// takes weeks, so the expiry warning opens a generous 60 days out.
 export const WARNING_DAYS: Record<DeadlineType, number> = {
   DRIVER_CARD_DOWNLOAD: 7,
+  DRIVER_CARD_EXPIRY: 60,
   VEHICLE_MASS_STORAGE: 14,
   CALIBRATION_57B: 30,
 };

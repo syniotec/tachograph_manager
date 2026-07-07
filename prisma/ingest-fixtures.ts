@@ -31,6 +31,7 @@ async function main() {
   const deadlines = await recomputeDeadlines(COMPANY_ID);
   console.log(
     `\nDeadlines recomputed: driverCard=${deadlines.driverCardDeadlines} ` +
+      `cardExpiry=${deadlines.driverCardExpiryDeadlines} ` +
       `massStorage=${deadlines.vehicleMassStorageDeadlines} ` +
       `§57b=${deadlines.calibration57bDeadlines}`,
   );

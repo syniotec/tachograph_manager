@@ -13,31 +13,7 @@ import { getDriverDetail } from "@/lib/drivers/queries";
 import { formatDate, formatTime } from "@/lib/format";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { listSessions } from "@/lib/sessions/queries";
-import { cn } from "@/lib/utils";
-
-function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-2xs tracking-wide text-muted-foreground uppercase">{label}</span>
-      <span
-        className={cn(
-          "text-sm tabular-nums",
-          accent ? "font-semibold text-status-overdue" : "text-foreground",
-        )}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function StubBadge({ label }: { label: string }) {
-  return (
-    <span className="shrink-0 rounded bg-status-incomplete/12 px-1 text-2xs font-medium text-status-incomplete">
-      {label}
-    </span>
-  );
-}
+import { DriverProfileCard } from "./DriverProfileCard";
 
 // Request-time clock read, isolated from the component body so the countdown
 // "now" is captured once per request and passed down as a stable prop (keeping
@@ -79,31 +55,8 @@ export default async function DriverDetailPage({
             {t("drivers.detail.backToAll")}
           </Link>
 
-          {/* Identity + stats */}
-          <div className="overflow-hidden rounded-lg border border-border bg-background">
-            <div className="flex items-center justify-between gap-3 p-4">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <span className="truncate text-sm font-semibold text-foreground">{title}</span>
-                {driver.isStub && <StubBadge label={t("drivers.stubShort")} />}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border p-4 sm:grid-cols-3 lg:grid-cols-4">
-              <Stat
-                label={t("drivers.detail.statCardNumber")}
-                value={driver.cardNumber ?? t("drivers.noCard")}
-              />
-              <Stat label={t("drivers.detail.statTrips")} value={String(driver.sessionCount)} />
-              <Stat
-                label={t("drivers.detail.statOverspeed")}
-                value={String(driver.overspeedSessionCount)}
-                accent={driver.overspeedSessionCount > 0}
-              />
-              <Stat
-                label={t("drivers.detail.statLastActivity")}
-                value={driver.lastSessionAt ? formatDate(driver.lastSessionAt) : "—"}
-              />
-            </div>
-          </div>
+          {/* Identity + stats (with inline master-data editor) */}
+          <DriverProfileCard driver={driver} />
 
           {/* Deadlines */}
           <section className="overflow-hidden rounded-lg border border-border bg-background">

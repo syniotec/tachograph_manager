@@ -3,6 +3,7 @@
 import { Popover } from "@base-ui/react/popover";
 import {
   Bell,
+  CalendarClock,
   Check,
   FileCheck,
   Gauge,
@@ -30,6 +31,7 @@ import { CommandPalette } from "./CommandPalette";
 const NOTIF_ICON: Record<NotificationIcon, LucideIcon> = {
   "hard-drive-download": HardDriveDownload,
   "id-card": IdCard,
+  "calendar-clock": CalendarClock,
   wrench: Wrench,
   gauge: Gauge,
   "file-check": FileCheck,

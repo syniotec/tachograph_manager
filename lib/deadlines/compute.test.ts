@@ -31,6 +31,7 @@ describe("computeStatus", () => {
   it("is INCOMPLETE with no basis, regardless of type", () => {
     for (const type of [
       "DRIVER_CARD_DOWNLOAD",
+      "DRIVER_CARD_EXPIRY",
       "VEHICLE_MASS_STORAGE",
       "CALIBRATION_57B",
     ] as const) {
@@ -108,6 +109,21 @@ describe("computeStatus", () => {
     const r = computeStatus("CALIBRATION_57B", basis, NOW);
     expect(daysUntil(r.nextDueAt!, NOW)).toBe(WARNING_DAYS.CALIBRATION_57B);
     expect(r.status).toBe("WARNING");
+  });
+
+  it("treats DRIVER_CARD_EXPIRY as a fixed due date (interval 0 -> due == expiry)", () => {
+    expect(INTERVAL_DAYS.DRIVER_CARD_EXPIRY).toBe(0);
+    // The card's expiry date IS the due date — no interval is added.
+    const expiry = addDays(NOW, 90);
+    const r = computeStatus("DRIVER_CARD_EXPIRY", expiry, NOW);
+    expect(r.nextDueAt?.toISOString()).toBe(expiry.toISOString());
+    expect(r.status).toBe("OK"); // 90 days out, past the 60-day warning window
+    // Exactly on the warning boundary (60 days out) -> WARNING.
+    expect(
+      computeStatus("DRIVER_CARD_EXPIRY", addDays(NOW, WARNING_DAYS.DRIVER_CARD_EXPIRY), NOW).status,
+    ).toBe("WARNING");
+    // Already expired -> OVERDUE.
+    expect(computeStatus("DRIVER_CARD_EXPIRY", addDays(NOW, -1), NOW).status).toBe("OVERDUE");
   });
 
   it("reflects the demo state: yesterday's file -> OK driver/vehicle clocks", () => {

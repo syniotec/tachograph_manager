@@ -98,6 +98,18 @@ describe("parseDdd", () => {
     }
   });
 
+  it("decodes the driver-card expiry from the binary card record", () => {
+    for (const p of [p0732, p0817]) {
+      expect(p.identity.cardExpiryDate?.toISOString()).toBe("2029-08-28T23:59:59.000Z");
+    }
+  });
+
+  it("extracts the workshop/company card recorded on the VU", () => {
+    for (const p of [p0732, p0817]) {
+      expect(p.identity.workshopCardNumber).toBe("DW00000778885003");
+    }
+  });
+
   it("flags the second download as a probable duplicate of the first", () => {
     expect(isProbableDuplicate(p0817, [p0732])).toBe(true);
 

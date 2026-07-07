@@ -1,151 +1,170 @@
-# Handover — 2026-07-06 session
+# Handover — 2026-07-07 session
 
 Context for whoever (human or Claude) picks this up next. Read this before
-touching `backlog-pm.md` items 7–13 or the new `/vehicles/[id]` /
-`/drivers/[id]` pages — it explains *why* things landed the way they did.
+touching the `.ddd` parser (`lib/ddd/`), the deadline engine
+(`lib/deadlines/`), the new profile-edit forms, or the Violations page — it
+explains *why* things landed the way they did. The prior handover
+(2026-07-06, now superseded) covered items 9–11 and the mock fleet.
 
 ## What this session was
 
-The user pasted 5 screenshots of a competitor tachograph/fleet-compliance tool
-("Termine" dashboard, driver/vehicle deadline tables, driver/vehicle
-master-data forms) plus a Webfleet weekly violations PDF report, and asked to:
+Four threads, all done:
 
-1. Review them against this app and add backlog items for gaps
-2. Add mock data as if 50 drivers / 30 vehicles had uploaded cards
-3. Later, design/build the missing pages using the `ui-ux-pro-max` skill and
-   a Figma design-system library the user pointed at
+1. **Item 7 — structured binary `.ddd` decoding** (was the "biggest lift").
+2. **Item 8 — the `DRIVER_CARD_EXPIRY` deadline type** (unblocked by item 7).
+3. **Editable driver & vehicle master data** (new backlog item 14).
+4. **Bringing the Violations page alive** — rich mock data + a real chart
+   dashboard, then a modern colour palette for the graphs.
 
-All three are now substantially done. Details below.
+Plus: two new backlog items (15, 16) were requested, and everything was
+committed to `main` and pushed to GitHub.
 
-## 1. Backlog review (`backlog-pm.md`)
+## 1. Item 7 — binary `.ddd` decoding (DONE, pragmatic scope)
 
-Added items **7–13**, extended item **3**. Read the full text there, but the
-short version:
+**The key discovery:** the two fixtures (`tacho_file_20260528_*.ddd`) are
+**Gen2 Smart-Tachograph _Vehicle-Unit_ downloads**, not driver-card downloads.
+The 1-Hz speed blocks are genuine `VuDetailedSpeedBlock` records and the header
+is a real BER-TLV ECC certificate chain (`76 31` = SID `0x76` + TREP `0x31`,
+"VU Overview Gen2 v2"). This changed the whole scope: a VU download carries the
+card's **expiry** (in its card insertion/withdrawal records) but **not** the
+holder's date of birth (DOB lives only on an actual driver-card download's
+`EF_Identification`, which we don't have a fixture for).
 
-- **Item 7** (Open, High, foundational): the `.ddd` parser
-  (`lib/ddd/identity.ts`) only regex-scans printable text. Real files have
-  structured *binary* records for card-expiry date, driver birth date, vehicle
-  odometer, the authorizing company-card number, and VU software version —
-  none of that is decoded today. This blocks item 8 and the card-expiry parts
-  of 9/10. **This is the biggest remaining lift** — a real binary/TLV decoder
-  for the EU tachograph Common Data Dictionary, not a quick field add.
-- **Item 8** (Blocked on 7): new `DRIVER_CARD_EXPIRY` deadline type.
-- **Items 9, 10, 11: DONE this session** (see §3 below).
-- **Item 12** (Idea, Low): small dashboard widget polish, not started.
-- **Item 13** (Open, depends on item 3): weekly violation PDF report, not
-  started — needs item 3's fine/party/category fields first.
-- **Item 3** (existing item, extended, still **not implemented**): the
-  violations engine is still 100% mock data (`lib/violations/mock.ts`,
-  `isMock: true`). The extension adds fine-amount (EUR), liable-party
-  (driver/company/§21a ArbZG working-time bucket), and a human violation-type
-  category — needed before item 13 can do anything real.
+So the approach was **pragmatic anchor-based extraction** (matching the existing
+`identity.ts` regex/marker philosophy), *not* a full ASN.1 VU decoder. The user
+explicitly chose this over the heavier "full decoder" option.
 
-**Explicit scoping decisions** (documented in the Notes section at the bottom
-of `backlog-pm.md` — re-read before re-litigating):
-- Financing/leasing/insurance/HR-payroll/salary fields from the competitor's
-  master-data forms are **excluded** — this stays a compliance tool, not a
-  fleet-accounting/HR system.
-- "Führerscheinkontrolle" (driving license check) as a deadline type is
-  **excluded** — no ddd data source for it at all.
+**Shipped** (`lib/ddd/identity.ts` + `types.ts`, cross-fixture Vitest in
+`parse.test.ts`):
+- **Driver card expiry** — the 4-byte TimeReal in the card record, anchored on
+  the same `\x01\x0D<cardNumber>` marker the name extractor uses (`+19` bytes,
+  past the 16-char number + 1 generation byte). Both fixtures decode to
+  `2029-08-28T23:59:59`. → `Driver.cardExpiryDate`.
+- **Workshop/company card** (`D[WC]` prefix, `DW00000778885003`) recorded on the
+  VU → `TachoFile.workshopCardNumber`.
+- **Operator name/address** (was parsed then dropped) → `TachoFile.operatorName`
+  / `operatorAddress`.
 
-## 2. Mock data (`prisma/seed-mock-fleet.ts`)
+**Deliberately NOT done** (documented in `backlog-pm.md` item 7 so nobody
+re-chases them):
+- **Driver DOB** — not present in a VU download at all.
+- **Vehicle odometer** and **VU software version** — not cleanly anchorable
+  without a real ASN.1 VU-record decoder (the odometer frequency-probe only hit
+  false positives inside the speed-block region). Still deferred.
 
-Run with `pnpm db:seed-mock-fleet`. Generates 50 drivers + 30 vehicles with
-synthetic download history (driver-card ~28d cadence, vehicle mass-storage
-~90d cadence, deliberately spread across OK/WARNING/OVERDUE/INCOMPLETE
-buckets) and ~900 driving sessions with real speed-sample data.
+**Known quirk left as-is (low risk):** `VU_SERIAL_RE = /D[UW].../` still slurps
+the `DW` workshop *card* into `identity.vuSerials` (and `parse.test.ts` asserts
+it there). Harmless — ingest picks the alphabetically-first serial (`DU…`, the
+real VU serial) for vehicle identity. Tightening it touches the duplicate
+heuristic + a test, so it was left. Noted in the backlog.
 
-- **Idempotent by design**: mock rows are tagged (card numbers start `ZZ`,
-  VU serials start `DU99`/`DW99`). Re-running wipes and regenerates only that
-  subset — the real fixture-ingested driver/vehicle (from
-  `pnpm db:ingest-fixtures`) is untouched.
-- **Bug fixed during this session**: the first pass of the speed-sample
-  generator was an unbounded random walk, so long trips drifted up to the
-  clamp ceiling and ~92% of trips falsely showed "overspeed". Fixed by hard-
-  capping non-forced sessions well under `OVERSPEED_KMH` (see
-  `buildSpeedSamples` in the script) — only the intentional ~18% "forced
-  overspeed" sessions trigger it now (verified: ~16% actual rate).
-- Typechecks clean against `Prisma.TachoFileCreateManyInput` /
-  `Prisma.DrivingSessionCreateManyInput` (don't hand-rewrite the row types —
-  a bare `Buffer` field annotation breaks under this TS/lib version, see the
-  git history on that file if curious).
+Schema: migration `20260707072050_add_card_expiry_workshop_operator_fields`
+added `Driver.cardExpiryDate`, `TachoFile.{workshopCardNumber,operatorName,
+operatorAddress}`, and the `DeadlineType.DRIVER_CARD_EXPIRY` enum value.
 
-**Local DB state right now**: Docker Postgres running via
-`docker compose up -d db` (port 55432), migrated, seeded with company/admin,
-the 2 real fixture files ingested, mock violations seeded, and the mock fleet
-seeded. If you're resuming and the container isn't running, see the README's
-"Quick start — Local" section.
+## 2. Item 8 — `DRIVER_CARD_EXPIRY` deadline (DONE)
 
-## 3. Figma design-system review + new pages
+Modelled in the existing interval engine as a **fixed due date**:
+`INTERVAL_DAYS.DRIVER_CARD_EXPIRY = 0` so `nextDueAt == the expiry date`, with a
+generous **60-day** `WARNING_DAYS` lead (card renewal takes weeks). `recompute.ts`
+creates a row **only** for drivers with a known `cardExpiryDate` (no manual-entry
+path exists, so an INCOMPLETE row would be a dead end — unlike §57b). Surfaced
+with a `CalendarClock` icon in `/deadlines` (all scopes), the dashboard's
+Handlungsbedarf, the notification feed, and `/drivers/[id]`. The `/deadlines`
+drivers scope gained a **Type column + scope-aware type filter** (it holds two
+types now — the old "hide the filter in drivers scope" rule was replaced by a
+`typeOptions.length > 1` check). Mock-fleet drivers get synthetic expiry dates
+spread across OK/WARNING/OVERDUE (`expiryForStatus` in `seed-mock-fleet.ts`).
 
-Figma file `uNTCaDLpRs00HJFMOWXxP6` ("Design system library (Copy)") was
-reviewed via the Figma MCP tools. Finding: **the app's tokens already match
-it almost exactly** — `app/globals.css` says as much in its own header
-comment ("pulled live from the Figma design-system library... colors node
-8-2; type node 4240-258") from a prior session. Verified colors (`--sam-red
-#ff1900`, `--sam-amber #fe7d00`, `--sam-ink #151515`, `--sam-jet #343434`,
-`--sam-silver #a7b0b3`, `--sam-cultured #f1f1f1`, `--sam-smoke #fbfbfb`) all
-hex-match the Figma variables. One gap noted, not acted on: the Figma
-typography page defines a second display font, "ABC Favorit Expanded", used
-for some Title styles — the app only loads Montserrat
-(`next/font/google` in `app/layout.tsx`). Not clear if that's an intentional
-simplification or a gap; flag to the user if it matters before adding more
-heading styles.
+## 3. Editable driver & vehicle master data (item 14, DONE)
 
-The library itself is lean — fonts, colors, buttons, nav, tooltips. No
-card/table/avatar components in it (confirmed via `search_design_system`
-scoped to that library key), so the new pages below are built from raw
-tokens + existing app conventions, not pulled Figma components.
+`/drivers/[id]` and `/vehicles/[id]` identity cards are now editable inline
+(pencil → form → Save), mirroring the §57b editor's `useActionState` pattern.
+- **Driver** (`app/(app)/drivers/actions.ts` `updateDriver`, `DriverProfileCard`):
+  first/last name, card number, card expiry. Save clears `isStub`.
+- **Vehicle** (`app/(app)/vehicles/actions.ts` `updateVehicle`,
+  `VehicleProfileCard`): registration, VIN, manufacturer, and the **device
+  identifier** (VU serial) — the user asked specifically for the device id; the
+  rest was added for a complete form.
+- **Identity-key cascade (important):** card number and VU serial are the unique
+  keys that link download history and drive the deadline clocks. Correcting one
+  (old and new both non-null) relinks the denormalized `TachoFile.cardNumber` /
+  `vuSerial` in the same transaction and re-runs `recomputeDeadlines`, so
+  deadlines never go stale or orphan their files. Collision-guarded (P2002 +
+  pre-check), tenant-guarded, `revalidatePath("/", "layout")`. Both cascades were
+  verified end-to-end in the browser and reverted.
+- **Gotcha:** the Base UI `Input` is an uncontrolled `FieldControl` that warns
+  when its `defaultValue` prop changes after a save revalidates. Fixed by keying
+  the `<form>` to the persisted values so it remounts fresh (`formKey`). If you
+  add more inputs, keep them under that key or the warning returns.
 
-**New pages built** (items 9 & 10, both **Done**):
-- `app/(app)/vehicles/[id]/page.tsx` — identity fields, stats, Fristen
-  section (reuses the existing inline `Calibration57bEditor`), recent trips,
-  linked mass-storage-download history. `/vehicles` list rows now link here.
-- `app/(app)/drivers/[id]/page.tsx` — card number, name (+ stub badge),
-  stats, deadline history, recent trips, linked card-download history.
-  `/drivers` list rows now link here.
-- Both use one stacked-sections layout (matching the existing
-  `/sessions/[id]` convention) rather than the reference tool's
-  Übersicht/Termine/Dokumente tabs — no new Tabs primitive was introduced.
-  Card-expiry field is stubbed pending item 7.
-- New shared components: `components/domain/DeadlineList.tsx`,
-  `components/domain/SectionHeader.tsx`.
-- Query helpers added to `lib/drivers/queries.ts`, `lib/vehicles/queries.ts`,
-  `lib/sessions/queries.ts` for the per-entity detail fetches.
+## 4. Violations page — brought to life (part of item 3's presentation)
 
-**Deadlines table split** (item 11, **Done**):
-- `app/(app)/deadlines/DeadlinesView.tsx` got an "Alle / Fahrer / Fahrzeuge"
-  scope selector (a toggle within the existing route, not two separate pages
-  — kept the nav rail unchanged). Each scope has its own column set; driver/
-  vehicle names link to the new detail pages above. Type-filter dropdown
-  auto-hides in the drivers scope (only one type exists there).
-- Simplified vs. the original ask: one combined name column (not split
-  first/last — matches the `driverLabel()` convention used everywhere else),
-  no notification-sent column (no notification-dispatch system exists),
-  kilometer columns deferred to item 7. Mobile card view stays unified across
-  scopes.
-- `lib/deadlines/queries.ts`'s `DeadlineRow.driver` now also selects
-  `cardNumber` (needed for the new driver-scope column) — if you see a
-  type error on that shape elsewhere, this is why.
+Was 4 mock violations on one driver. Now:
+- **Rich mock data** (`lib/violations/mock.ts` `seedMockViolations`, run by
+  `pnpm db:seed-violations`): ~150 violations across the whole mock fleet,
+  power-law repeat offenders (roster **shuffled** first so the real "Gerd Walter"
+  isn't always the top offender), recency-biased dates over 12 weeks, and
+  code→severity correlation. Idempotent wipe-and-regenerate. Still `isMock`
+  behind the "Demo-Daten" banner.
+- **Chart dashboard** (`app/(app)/violations/SeverityCharts.tsx` + `page.tsx`),
+  all server-rendered SVG/CSS: KPI tiles, a weekly **violations-over-time**
+  stacked-severity trend (hero), a **severity donut**, a **by-violation-type**
+  breakdown, and **top-offender** rankings for drivers + vehicles (one generic
+  `SeverityBars` component reused three times).
+- **Graph colours modernised** (user feedback: black/red/yellow looked dated).
+  `SEVERITY_FILL` is now a modern cool→warm ramp — `#7dd3fc` sky → `#818cf8`
+  indigo → `#a855f7` violet → `#db2777` magenta. This is hardcoded hex in
+  `SeverityCharts.tsx` (not a Figma token) — deliberately, to keep it localized
+  and easy to tweak. The dashboard's status donut (green/amber/red) was left
+  alone: that's semantic compliance status, not "outdated".
+
+**This is still demo data.** The real EU-561 rule engine (backlog item 3) is what
+makes the numbers real; the banner stays honest about that.
+
+## 5. New backlog items requested this session
+
+- **Item 15** (Open, Medium): every page/feature/graph should get an explanation
+  `InfoTooltip` with developer-facing hover text describing what it is and how it
+  should work.
+- **Item 16** (Open, High, waiting on spec): the app is to be **rewritten to a
+  system architecture the user will provide, after all other backlog work is
+  done**. Treat that spec as authoritative and carry over the domain logic proven
+  here. Do this **last**.
+
+## Local state right now
+
+- Docker Postgres running (`docker compose up -d db`, port 55432), migrated.
+- Seed chain (all re-run this session): company/admin → `db:ingest-fixtures`
+  (2 real files) → `db:seed-mock-fleet` (50 drivers, 30 vehicles) →
+  `db:seed-violations` (~150 violations). Real driver Gerd Walter has
+  `cardExpiryDate` 2029-08-28; the real vehicle MH 54 has `workshopCardNumber`
+  + operator persisted.
+- To rebuild from scratch: reset tacho data (Settings → Datenreset, or the
+  `resetCompanyData` logic), then the seed chain above.
 
 ## Verification done this session
 
 - `npx tsc --noEmit -p tsconfig.json` — clean
 - `pnpm lint` — clean
-- `pnpm test` — 27/27 passing (`vitest run`)
-- Manual browser walkthrough: dashboard, `/deadlines` (all 3 scopes),
-  `/vehicles`, `/vehicles/[id]`, `/drivers`, `/drivers/[id]`, and the
-  cross-links between the deadlines table and both detail pages — all
-  confirmed working, no console errors.
+- `pnpm test` — **30/30 passing** (added parser card-expiry/workshop-card tests
+  and a `DRIVER_CARD_EXPIRY` fixed-due-date compute test)
+- Browser walkthrough: `/drivers/[id]` + `/vehicles/[id]` edit flows (card-expiry
+  edit → deadline recompute; VU-serial edit → TachoFile relink, both reverted),
+  `/deadlines` drivers scope (new Type column + filter), and the Violations
+  dashboard (trend, donut, by-type, offenders) in DE and EN, desktop + mobile.
+  No current console errors (stale HMR/base-ui warnings in the buffer are from
+  mid-edit states, not the final code).
 
-## Suggested next steps (pick one)
+## Suggested next steps
 
-1. **Item 3** (real violation engine) — biggest product-correctness gap left;
-   currently 100% mock. Needed before item 13 can do anything.
-2. **Item 7** (binary `.ddd` decoder) — biggest engineering lift; unblocks 8
-   and the deferred parts of 9–11.
-3. **Item 12** (dashboard polish widgets) — smallest, lowest-risk next pick
-   if you want a quick win instead.
+1. **Item 3 — real EU 561 violation engine.** Biggest product-correctness gap.
+   The Violations page *looks* real now but is 100% demo data. Note: a
+   regulation-exact engine needs driver **activity** records (driving/rest/work),
+   which — like the deferred odometer — aren't decoded yet; a speed-episode
+   *approximation* is possible on today's data. Decide which.
+2. **Item 15 — explanation icons.** Low-risk, spreads across every screen; good
+   groundwork before the rewrite (item 16) so intent is documented.
+3. **Item 12 — dashboard polish widgets.** Small quick win.
 
-Nothing in items 3, 7, 8, 12, 13 has been started — pick based on priority
-vs. effort tradeoff, or ask the user.
+Item 16 (rewrite) is explicitly meant to come **after** everything else.

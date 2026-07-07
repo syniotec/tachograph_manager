@@ -28,6 +28,7 @@ enum ParseStatus {
 
 enum DeadlineType {
   DRIVER_CARD_DOWNLOAD // 28 days (56 for Gen2 — intervalDays makes this configurable)
+  DRIVER_CARD_EXPIRY // fixed due date = the card's own expiry (decoded from .ddd); no interval
   VEHICLE_MASS_STORAGE // 90 days
   CALIBRATION_57B // 2 years from a MANUAL date; INCOMPLETE if null
 }
@@ -73,13 +74,14 @@ model User {
 }
 
 model Driver {
-  id         String   @id @default(uuid())
-  companyId  Int
-  cardNumber String? // [A-Z]{2}[0-9]{14}; null for fully-manual entries
-  firstName  String?
-  lastName   String?
-  isStub     Boolean  @default(false) // auto-created from an unlinked card read
-  createdAt  DateTime @default(now())
+  id             String    @id @default(uuid())
+  companyId      Int
+  cardNumber     String? // [A-Z]{2}[0-9]{14}; null for fully-manual entries
+  cardExpiryDate DateTime? // the card's own expiry, decoded from the .ddd binary card record
+  firstName      String?
+  lastName       String?
+  isStub         Boolean   @default(false) // auto-created from an unlinked card read
+  createdAt      DateTime  @default(now())
 
   company    Company           @relation(fields: [companyId], references: [id])
   sessions   DrivingSession[]
@@ -130,6 +132,10 @@ model TachoFile {
   // Denormalized for fast duplicate lookups without parsing:
   vuSerial            String?
   cardNumber          String?
+  // Provenance decoded from inside the .ddd (previously parsed then dropped):
+  workshopCardNumber  String? // workshop/company card (D[WC]) recorded on the VU
+  operatorName        String? // operating company named in the file
+  operatorAddress     String?
 
   company  Company          @relation(fields: [companyId], references: [id])
   sessions DrivingSession[]

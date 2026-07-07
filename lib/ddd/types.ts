@@ -22,7 +22,14 @@ export type ParseStatusValue = z.infer<typeof ParseStatusSchema>;
 
 export const TachoIdentitySchema = z.object({
   cardNumber: z.string().regex(CARD_NUMBER_RE).nullable(),
+  // Driver-card expiry, decoded from the binary card insertion/withdrawal record
+  // (the 4-byte TimeReal after the card number + generation byte). Null when the
+  // record isn't present or the decoded value is out of range.
+  cardExpiryDate: z.date().nullable(),
   vuSerials: z.array(z.string().regex(VU_SERIAL_RE)),
+  // Workshop/company card (D[WC] prefix) recorded in the VU download — distinct
+  // from the DU vehicle-unit serial and the DF driver card.
+  workshopCardNumber: z.string().nullable(),
   vin: z.string().nullable(),
   registration: z.string().nullable(),
   driverName: z.string().nullable(),

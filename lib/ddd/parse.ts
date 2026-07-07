@@ -15,7 +15,9 @@ function errorResult(message: string): ParsedTachoFile {
   return {
     identity: {
       cardNumber: null,
+      cardExpiryDate: null,
       vuSerials: [],
+      workshopCardNumber: null,
       vin: null,
       registration: null,
       driverName: null,

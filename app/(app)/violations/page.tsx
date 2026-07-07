@@ -5,6 +5,7 @@ import { StatusChip } from "@/components/domain/StatusChip";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { getSessionCompanyId } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
+import type { Translate } from "@/lib/i18n/config";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { cn } from "@/lib/utils";
 import {
@@ -16,47 +17,91 @@ import {
 } from "@/lib/violations/labels";
 import { listViolations, type ViolationRow } from "@/lib/violations/queries";
 import {
+  type SeverityBar,
+  SeverityBars,
   type SeverityCounts,
-  SeverityDistribution,
-  type VehicleSeverityBar,
-  ViolationsByVehicle,
+  SeverityDonut,
+  ViolationsOverTime,
+  type WeekBucket,
 } from "./SeverityCharts";
 
 const ROW =
   "grid grid-cols-[6.5rem_8rem_6rem_minmax(12rem,1fr)_10rem] items-center gap-3 px-3";
 
+const WEEKS = 12;
+const WEEK_MS = 7 * 86_400_000;
+const TOP_N = 8;
+
 function emptyCounts(): SeverityCounts {
   return { MINOR: 0, SERIOUS: 0, VERY_SERIOUS: 0, MOST_SERIOUS: 0 };
 }
 
-// All dashboard numbers come straight from the loaded rows — no synthetic
-// aggregates. Severity counts feed the distribution bar; the per-vehicle bars
-// group the same rows by their vehicle label.
-function summarize(violations: ViolationRow[]) {
+// Request-time clock, isolated so "now" is captured once and the render stays pure.
+function requestNowMs(): number {
+  return Date.now();
+}
+
+// Accumulate a violation into a keyed stacked-bar map.
+function bump(map: Map<string, SeverityBar>, label: string, severity: ViolationRow["severity"]) {
+  const bar = map.get(label) ?? { label, total: 0, bySeverity: emptyCounts() };
+  bar.total += 1;
+  bar.bySeverity[severity] += 1;
+  map.set(label, bar);
+}
+
+// All numbers come straight from the loaded rows — no synthetic aggregates. One
+// pass fills the severity totals, the per-entity and per-type stacks, and the
+// 12-week trend buckets that drive the charts.
+function summarize(t: Translate, violations: ViolationRow[], nowMs: number) {
   const severityCounts = emptyCounts();
   const drivers = new Set<string>();
-  const byVehicle = new Map<string, VehicleSeverityBar>();
+  const vehicles = new Set<string>();
+  const byVehicle = new Map<string, SeverityBar>();
+  const byDriver = new Map<string, SeverityBar>();
+  const byType = new Map<string, SeverityBar>();
+
+  const weeks: WeekBucket[] = Array.from({ length: WEEKS }, (_, i) => {
+    const start = new Date(nowMs - (WEEKS - i) * WEEK_MS);
+    return {
+      label: `${start.getDate()}.${start.getMonth() + 1}.`,
+      fullLabel: formatDate(start),
+      total: 0,
+      bySeverity: emptyCounts(),
+    };
+  });
 
   for (const v of violations) {
     severityCounts[v.severity] += 1;
-    drivers.add(driverLabel(v.driver));
 
-    const label = vehicleLabel(v.vehicle);
-    const bar = byVehicle.get(label) ?? { label, total: 0, bySeverity: emptyCounts() };
-    bar.total += 1;
-    bar.bySeverity[v.severity] += 1;
-    byVehicle.set(label, bar);
+    const driver = driverLabel(v.driver);
+    const vehicle = vehicleLabel(v.vehicle);
+    drivers.add(driver);
+    vehicles.add(vehicle);
+    bump(byDriver, driver, v.severity);
+    bump(byVehicle, vehicle, v.severity);
+    bump(byType, violationArticle(t, v.code), v.severity);
+
+    const idxFromEnd = Math.floor((nowMs - v.occurredAt.getTime()) / WEEK_MS);
+    if (idxFromEnd >= 0 && idxFromEnd < WEEKS) {
+      const w = weeks[WEEKS - 1 - idxFromEnd];
+      w.total += 1;
+      w.bySeverity[v.severity] += 1;
+    }
   }
 
-  const severe = severityCounts.VERY_SERIOUS + severityCounts.MOST_SERIOUS;
-  const vehicleBars = [...byVehicle.values()].sort((a, b) => b.total - a.total);
+  const topBars = (m: Map<string, SeverityBar>) =>
+    [...m.values()].sort((a, b) => b.total - a.total).slice(0, TOP_N);
 
   return {
     total: violations.length,
-    severe,
+    severe: severityCounts.VERY_SERIOUS + severityCounts.MOST_SERIOUS,
     severityCounts,
     driverCount: drivers.size,
-    vehicleBars,
+    vehicleCount: vehicles.size,
+    weeks,
+    typeBars: [...byType.values()].sort((a, b) => b.total - a.total),
+    driverBars: topBars(byDriver),
+    vehicleBars: topBars(byVehicle),
   };
 }
 
@@ -93,7 +138,7 @@ export default async function ViolationsPage() {
   const violations = await listViolations(companyId);
 
   const hasMock = violations.some((v) => v.isMock);
-  const summary = summarize(violations);
+  const summary = summarize(t, violations, requestNowMs());
 
   return (
     <>
@@ -137,20 +182,35 @@ export default async function ViolationsPage() {
                 />
                 <Tile
                   label={t("violations.tileVehicles")}
-                  value={summary.vehicleBars.length}
-                  sub={t("violations.tileDriversSub")}
+                  value={summary.vehicleCount}
+                  sub={t("violations.tileVehiclesSub")}
                 />
               </div>
 
-              {/* Charts: severity distribution + (when meaningful) per-vehicle ranking */}
-              {summary.vehicleBars.length > 1 ? (
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                  <SeverityDistribution counts={summary.severityCounts} />
-                  <ViolationsByVehicle bars={summary.vehicleBars} />
-                </div>
-              ) : (
-                <SeverityDistribution counts={summary.severityCounts} />
-              )}
+              {/* Trend hero */}
+              <ViolationsOverTime weeks={summary.weeks} />
+
+              {/* Severity mix + violation-type breakdown */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <SeverityDonut counts={summary.severityCounts} />
+                <SeverityBars title={t("violations.charts.byType")} bars={summary.typeBars} />
+              </div>
+
+              {/* Top offenders: drivers + vehicles */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <SeverityBars
+                  title={t("violations.charts.byDriver")}
+                  bars={summary.driverBars}
+                  footnote={t("violations.charts.footnote")}
+                  emptyLabel={t("violations.charts.noneYet")}
+                />
+                <SeverityBars
+                  title={t("violations.charts.byVehicle")}
+                  bars={summary.vehicleBars}
+                  footnote={t("violations.charts.footnote")}
+                  emptyLabel={t("violations.charts.noneYet")}
+                />
+              </div>
 
               <h2 className="mt-2 text-sm font-semibold">{t("violations.allViolations")}</h2>
               {/* Mobile / tablet: stacked cards */}

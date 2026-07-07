@@ -2,6 +2,7 @@
 
 import type { DeadlineStatus, DeadlineType } from "@prisma/client";
 import {
+  CalendarClock,
   ChevronDown,
   ChevronUp,
   CreditCard,
@@ -32,15 +33,25 @@ import { Calibration57bEditor } from "./Calibration57bForm";
 const ROW_ALL =
   "grid grid-cols-[minmax(13rem,1.2fr)_minmax(8rem,1fr)_7rem_8.5rem_8.5rem_2.5rem] items-center gap-3 px-4";
 const ROW_DRIVERS =
-  "grid grid-cols-[minmax(10rem,1.4fr)_10rem_7rem_8.5rem_8.5rem] items-center gap-3 px-4";
+  "grid grid-cols-[minmax(9rem,0.9fr)_minmax(9rem,1.2fr)_9.5rem_7rem_8.5rem_8.5rem] items-center gap-3 px-4";
 const ROW_VEHICLES =
   "grid grid-cols-[minmax(10rem,1.4fr)_minmax(8rem,1fr)_7rem_8.5rem_8.5rem_2.5rem] items-center gap-3 px-4";
 
 const TYPE_ICON: Record<DeadlineType, LucideIcon> = {
   DRIVER_CARD_DOWNLOAD: CreditCard,
+  DRIVER_CARD_EXPIRY: CalendarClock,
   VEHICLE_MASS_STORAGE: HardDriveDownload,
   CALIBRATION_57B: Wrench,
 };
+
+// Canonical type order for the filter dropdown (drivers first, then vehicles),
+// independent of the row sort so the options don't reshuffle.
+const TYPE_ORDER: DeadlineType[] = [
+  "DRIVER_CARD_DOWNLOAD",
+  "DRIVER_CARD_EXPIRY",
+  "VEHICLE_MASS_STORAGE",
+  "CALIBRATION_57B",
+];
 
 // Countdown text colour follows the row's status so it never contradicts the chip.
 const COUNTDOWN_TONE: Record<DeadlineStatus, string> = {
@@ -132,6 +143,14 @@ export function DeadlinesView({
     }),
     [scoped],
   );
+
+  // The deadline types actually present in the current scope, in canonical order.
+  // Drives the type filter: shown only when the scope holds more than one type
+  // (so it's never a dead, single-option control).
+  const typeOptions = useMemo(() => {
+    const present = new Set(scoped.map((d) => d.type));
+    return TYPE_ORDER.filter((type) => present.has(type));
+  }, [scoped]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -228,9 +247,9 @@ export function DeadlinesView({
           })}
         </div>
 
-        {/* Only one type exists within the drivers scope, so the type filter
-            would be a no-op there — hide it rather than show a dead control. */}
-        {scope !== "drivers" && (
+        {/* Type filter, scoped to the types present in the current view. Hidden
+            when the scope holds a single type (it would be a dead control). */}
+        {typeOptions.length > 1 && (
           <div className="relative">
             <Filter
               className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
@@ -243,15 +262,11 @@ export function DeadlinesView({
               className="h-8 cursor-pointer rounded-lg border border-border bg-background pr-7 pl-8 text-xs font-medium outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <option value="all">{t("deadlines.allTypes")}</option>
-              <option value="CALIBRATION_57B">{deadlineTypeLabel(t, "CALIBRATION_57B")}</option>
-              {scope === "all" && (
-                <option value="DRIVER_CARD_DOWNLOAD">
-                  {deadlineTypeLabel(t, "DRIVER_CARD_DOWNLOAD")}
+              {typeOptions.map((type) => (
+                <option key={type} value={type}>
+                  {deadlineTypeLabel(t, type)}
                 </option>
-              )}
-              <option value="VEHICLE_MASS_STORAGE">
-                {deadlineTypeLabel(t, "VEHICLE_MASS_STORAGE")}
-              </option>
+              ))}
             </select>
           </div>
         )}
@@ -488,6 +503,7 @@ export function DeadlinesView({
               <div
                 className={`${ROW_DRIVERS} h-9 border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
               >
+                <span>{t("deadlines.colType")}</span>
                 <span>{t("drivers.colDriver")}</span>
                 <span>{t("drivers.colCardNumber")}</span>
                 <span>{t("deadlines.colBasis")}</span>
@@ -497,6 +513,7 @@ export function DeadlinesView({
 
               <ul className="divide-y divide-border">
                 {filtered.map((d) => {
+                  const Icon = TYPE_ICON[d.type];
                   const cd = countdown(t, d.nextDueAt, nowMs);
                   return (
                     <li key={d.id}>
@@ -504,6 +521,21 @@ export function DeadlinesView({
                         href={d.driverId ? `/drivers/${d.driverId}` : "#"}
                         className={`${ROW_DRIVERS} min-h-12 py-2 text-sm transition-colors hover:bg-muted/40`}
                       >
+                        <span className="inline-flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={cn(
+                              "grid size-7 shrink-0 place-items-center rounded-md",
+                              d.status === "INCOMPLETE"
+                                ? "bg-status-incomplete/12 text-status-incomplete"
+                                : "bg-muted text-muted-foreground",
+                            )}
+                          >
+                            <Icon className="size-4" strokeWidth={2} />
+                          </span>
+                          <span className="truncate font-medium">
+                            {deadlineTypeLabel(t, d.type)}
+                          </span>
+                        </span>
                         <span className="flex min-w-0 items-center gap-1.5 font-medium">
                           <span className="truncate">{driverLabel(d.driver)}</span>
                           {d.driver?.isStub && <StubBadge t={t} />}

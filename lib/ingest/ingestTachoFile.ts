@@ -140,8 +140,17 @@ export async function ingestTachoFile(input: IngestInput): Promise<IngestResult>
     const driver = cardNumber
       ? await tx.driver.upsert({
           where: { companyId_cardNumber: { companyId, cardNumber } },
-          create: { companyId, cardNumber, firstName, lastName, isStub: false },
+          create: {
+            companyId,
+            cardNumber,
+            cardExpiryDate: parsed.identity.cardExpiryDate,
+            firstName,
+            lastName,
+            isStub: false,
+          },
+          // Backfill identity fields if a prior file lacked them; never null out.
           update: {
+            cardExpiryDate: parsed.identity.cardExpiryDate ?? undefined,
             firstName: firstName ?? undefined,
             lastName: lastName ?? undefined,
           },
@@ -164,6 +173,9 @@ export async function ingestTachoFile(input: IngestInput): Promise<IngestResult>
         isProbableDuplicate,
         vuSerial,
         cardNumber,
+        workshopCardNumber: parsed.identity.workshopCardNumber,
+        operatorName: parsed.identity.companyName,
+        operatorAddress: parsed.identity.companyAddress,
       },
     });
 

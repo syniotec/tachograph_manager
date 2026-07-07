@@ -47,7 +47,8 @@
     "reset": "Zurücksetzen",
     "cancel": "Abbrechen",
     "retry": "Erneut versuchen",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "edit": "Bearbeiten"
   },
   "status": {
     "ok": "OK",
@@ -121,6 +122,7 @@
   "labels": {
     "deadlineType": {
       "DRIVER_CARD_DOWNLOAD": "Fahrerkarte-Download",
+      "DRIVER_CARD_EXPIRY": "Ablauf Fahrerkarte",
       "VEHICLE_MASS_STORAGE": "Massenspeicher-Download",
       "CALIBRATION_57B": "§57b-Prüfung"
     },
@@ -323,6 +325,8 @@
     "detail": {
       "backToAll": "Alle Fahrzeuge",
       "noManufacturer": "Hersteller unbekannt",
+      "operator": "Betreiber",
+      "workshopCard": "Werkstatt-/Firmenkarte",
       "statVin": "FIN",
       "statVuSerial": "VU-Seriennummer",
       "statTrips": "Fahrten",
@@ -338,6 +342,17 @@
       "filesEmptyDescription": "Eingelesene Massenspeicher-Downloads dieses Fahrzeugs erscheinen hier.",
       "probableDuplicate": "Mögliches Duplikat",
       "uploadedAt": "Eingelesen am"
+    },
+    "edit": {
+      "registration": "Kennzeichen",
+      "vin": "FIN",
+      "manufacturer": "Hersteller",
+      "vuSerial": "Geräte-Identifikation (VU-Seriennummer)",
+      "vuSerialHint": "z. B. DU00000920439300",
+      "errorMissing": "Fahrzeug fehlt.",
+      "errorNotFound": "Fahrzeug nicht gefunden.",
+      "errorSerialFormat": "Ungültige VU-Seriennummer (Format: D + U/W + 14 Ziffern).",
+      "errorSerialTaken": "Diese VU-Seriennummer ist bereits einem anderen Fahrzeug zugeordnet."
     }
   },
   "drivers": {
@@ -356,6 +371,7 @@
     "detail": {
       "backToAll": "Alle Fahrer",
       "statCardNumber": "Kartennummer",
+      "statCardExpiry": "Ablauf Fahrerkarte",
       "statTrips": "Fahrten",
       "statOverspeed": "Überschreitungen",
       "statLastActivity": "Letzte Aktivität",
@@ -367,6 +383,18 @@
       "filesHeading": "Fahrerkarten-Downloads",
       "filesEmptyTitle": "Noch keine Downloads",
       "filesEmptyDescription": "Eingelesene Fahrerkarten-Downloads dieses Fahrers erscheinen hier."
+    },
+    "edit": {
+      "firstName": "Vorname",
+      "lastName": "Nachname",
+      "cardNumber": "Kartennummer",
+      "cardNumberHint": "z. B. DF00031982670001",
+      "cardExpiry": "Ablauf Fahrerkarte",
+      "errorMissing": "Fahrer fehlt.",
+      "errorNotFound": "Fahrer nicht gefunden.",
+      "errorCardFormat": "Ungültige Kartennummer (Format: 2 Buchstaben + 14 Ziffern).",
+      "errorCardTaken": "Diese Kartennummer ist bereits einem anderen Fahrer zugeordnet.",
+      "errorDateInvalid": "Ungültiges Datum."
     }
   },
   "violations": {
@@ -381,6 +409,7 @@
     "tileDrivers": "Betroffene Fahrer",
     "tileDriversSub": "mit Verstößen",
     "tileVehicles": "Betroffene Fahrzeuge",
+    "tileVehiclesSub": "mit Verstößen",
     "allViolations": "Alle Verstöße",
     "colDate": "Datum",
     "colDriver": "Fahrer",
@@ -390,9 +419,18 @@
     "codePrefix": "EU 561 · {code}",
     "severityTooltip": "EU-561-Verstöße werden in vier Stufen eingeordnet: geringfügig (MI), schwerwiegend (SI), sehr schwerwiegend (VSI) und schwerst (MSI).",
     "charts": {
+      "overTime": "Verstöße im Zeitverlauf",
+      "overTimeTooltip": "Wöchentliche Verstöße der letzten 12 Wochen, nach Schwere gestapelt.",
+      "perWeekAvg": "Ø {avg} / Woche",
+      "weekTooltip": "Woche ab {date} · {count} Verstöße",
       "bySeverity": "Verteilung nach Schwere",
+      "severityTotal": "{total} Verstöße insgesamt",
+      "violationsLabel": "Verstöße",
+      "byType": "Nach Verstoßart",
+      "byDriver": "Nach Fahrer",
       "byVehicle": "Nach Fahrzeug",
-      "footnote": "Balken nach Schwere gestapelt · Länge relativ zum stärksten Fahrzeug."
+      "noneYet": "Noch keine Verstöße erfasst.",
+      "footnote": "Top 8 · Balken nach Schwere gestapelt, Länge relativ zum Höchstwert."
     },
     "code": {
       "art6-1": "Überschreitung der täglichen Lenkzeit",
