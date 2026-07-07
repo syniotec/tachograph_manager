@@ -1,7 +1,8 @@
-import type { DeadlineStatus } from "@prisma/client";
+import type { DeadlineStatus, DeadlineType } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
 import { StatusChip, deadlineStatusToVariant } from "@/components/domain/StatusChip";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
+import { deadlineTypeLabel } from "@/lib/deadlines/labels";
 import { formatDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n/config";
 
@@ -200,6 +201,140 @@ export async function NextCardDeadline({ info }: { info: NextCardDeadlineInfo | 
             {t("dashboard.charts.deadlinesStartHint")}
           </span>
         </div>
+      )}
+    </section>
+  );
+}
+
+// ── Overdue / due-soon deadlines split by entity type ──────────────────────
+// Two horizontal stacked bars (vehicles, drivers) showing overdue (red) +
+// due-soon (amber) counts, each scaled to the larger of the two totals so the
+// bars are directly comparable. Derived from the same DeadlineTracker rows the
+// donut uses, re-bucketed by which entity a row hangs off (driver-card rows
+// carry a driver, the rest carry a vehicle).
+export interface EntityDeadlineCounts {
+  driver: { overdue: number; warning: number };
+  vehicle: { overdue: number; warning: number };
+}
+
+const ENTITY_SEGMENTS = [
+  { key: "overdue" as const, color: "var(--color-status-overdue)", labelKey: "dashboard.charts.overdue" },
+  { key: "warning" as const, color: "var(--color-status-pending)", labelKey: "dashboard.charts.dueSoon" },
+];
+
+export async function OverdueByEntity({ counts }: { counts: EntityDeadlineCounts }) {
+  const t = await getTranslations();
+  const rows = [
+    { key: "vehicle", label: t("dashboard.vehicles"), ...counts.vehicle },
+    { key: "driver", label: t("dashboard.drivers"), ...counts.driver },
+  ];
+  const max = Math.max(1, ...rows.map((r) => r.overdue + r.warning));
+  const grandTotal = rows.reduce((sum, r) => sum + r.overdue + r.warning, 0);
+  const overdueTotal = counts.driver.overdue + counts.vehicle.overdue;
+
+  return (
+    <section className="rounded-xl border border-border bg-background p-4">
+      <div className="mb-3 flex items-baseline justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold">{t("dashboard.charts.byEntity")}</h2>
+          <InfoTooltip text={t("dashboard.charts.byEntityTooltip")} />
+        </div>
+        {grandTotal > 0 && (
+          <span className="text-2xs text-muted-foreground">
+            {t("dashboard.charts.overdueTotal", { count: overdueTotal })}
+          </span>
+        )}
+      </div>
+
+      {grandTotal === 0 ? (
+        <p className="py-6 text-sm text-muted-foreground">{t("dashboard.charts.byEntityClear")}</p>
+      ) : (
+        <>
+          <div className="flex flex-col gap-3">
+            {rows.map((r) => (
+              <div key={r.key} className="flex items-center gap-3">
+                <span className="w-16 shrink-0 text-xs text-muted-foreground">{r.label}</span>
+                <div className="flex h-5 flex-1 items-center overflow-hidden rounded bg-muted">
+                  {ENTITY_SEGMENTS.map((seg) =>
+                    r[seg.key] > 0 ? (
+                      <div
+                        key={seg.key}
+                        className="h-full"
+                        style={{ width: `${(r[seg.key] / max) * 100}%`, backgroundColor: seg.color }}
+                        title={`${t(seg.labelKey)}: ${r[seg.key]}`}
+                      />
+                    ) : null,
+                  )}
+                </div>
+                <span className="w-6 shrink-0 text-right text-sm font-medium tabular-nums">
+                  {r.overdue + r.warning}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center gap-4 text-2xs text-muted-foreground">
+            {ENTITY_SEGMENTS.map((seg) => (
+              <span key={seg.key} className="flex items-center gap-1.5">
+                <span
+                  aria-hidden
+                  className="size-2.5 rounded-sm"
+                  style={{ backgroundColor: seg.color }}
+                />
+                {t(seg.labelKey)}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ── Upcoming read-outs due ─────────────────────────────────────────────────
+// The next N download obligations across the fleet — driver-card downloads and
+// vehicle mass-storage downloads — soonest due first (overdue ones surface at
+// the top via the countdown chip). Complements NextCardDeadline, which shows
+// only the single soonest card; this covers both read-out types together.
+export interface UpcomingReadout {
+  id: string;
+  dueAt: Date;
+  subject: string;
+  type: DeadlineType;
+  status: DeadlineStatus;
+  daysRemaining: number;
+}
+
+export async function UpcomingReadouts({ items }: { items: UpcomingReadout[] }) {
+  const t = await getTranslations();
+  return (
+    <section className="flex flex-col rounded-xl border border-border bg-background p-4">
+      <div className="mb-2 flex items-center gap-1.5">
+        <h2 className="text-sm font-semibold">{t("dashboard.charts.upcomingReadouts")}</h2>
+        <InfoTooltip text={t("dashboard.charts.upcomingReadoutsTooltip")} />
+      </div>
+      {items.length === 0 ? (
+        <p className="flex flex-1 items-center py-6 text-sm text-muted-foreground">
+          {t("dashboard.charts.noReadouts")}
+        </p>
+      ) : (
+        <ul className="-mx-1 flex flex-col">
+          {items.map((r) => (
+            <li
+              key={r.id}
+              className="flex items-center justify-between gap-3 rounded-md px-1 py-1.5"
+            >
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-sm font-medium">{r.subject}</span>
+                <span className="truncate text-2xs text-muted-foreground">
+                  {deadlineTypeLabel(t, r.type)} · {formatDate(r.dueAt)}
+                </span>
+              </span>
+              <StatusChip status={deadlineStatusToVariant(r.status)} className="shrink-0">
+                {countdownLabel(t, r.daysRemaining)}
+              </StatusChip>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

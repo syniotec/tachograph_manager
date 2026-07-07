@@ -1,12 +1,11 @@
-import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { Button } from "@/components/ui/button";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { getSessionCompanyId, getSessionRole } from "@/lib/auth/session";
 import { getCommandVehicles } from "@/lib/command/queries";
 import { getNotifications } from "@/lib/notifications/queries";
 import { AccountMenu } from "./AccountMenu";
 import { Breadcrumb, type Crumb } from "./Breadcrumb";
+import { CreateMenu } from "./CreateMenu";
 import { HeaderActions } from "./HeaderActions";
 
 interface AppHeaderProps {
@@ -56,10 +55,7 @@ export async function AppHeader({
       </span>
 
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-        <Button className="rounded-full" size="sm">
-          <Plus className="size-4" strokeWidth={2.5} />
-          <span className="hidden sm:inline">{t("common.create")}</span>
-        </Button>
+        <CreateMenu />
         <HeaderActions notifications={notifications} vehicles={vehicles} role={role} />
         <AccountMenu initials={initials} role={role} />
       </div>

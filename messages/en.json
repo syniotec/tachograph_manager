@@ -92,7 +92,12 @@
     "noNotifications": "No open items.",
     "showAllDeadlines": "Show all deadlines",
     "openCommandPalette": "Open command palette",
-    "commandPaletteHint": "Command palette (⌘K)"
+    "commandPaletteHint": "Command palette (⌘K)",
+    "create": {
+      "driver": "New driver",
+      "vehicle": "New vehicle",
+      "upload": "Upload file"
+    }
   },
   "command": {
     "groupNavigation": "Navigation",
@@ -177,7 +182,14 @@
       "nextCardDeadline": "Next card deadline",
       "nextCardDeadlineTooltip": "Shows the soonest open driver-card download deadline across the whole fleet (the 28-day read-out obligation). Source: the earliest DeadlineTracker row of type DRIVER_CARD_DOWNLOAD. Goal: never miss the most urgent card download.",
       "noCardDeadline": "No upcoming driver-card deadline.",
-      "deadlinesStartHint": "Deadlines start once a driver card has been imported."
+      "deadlinesStartHint": "Deadlines start once a driver card has been imported.",
+      "byEntity": "Action needed by type",
+      "byEntityTooltip": "Two horizontal bars (vehicles, drivers) over the overdue (red) and due-soon (amber) deadlines, grouped by the entity each hangs off. Source: the same DeadlineTracker rows as the donut, re-bucketed by driver vs. vehicle. Goal: see at a glance whether drivers or vehicles carry the more urgent deadlines.",
+      "byEntityClear": "No overdue or due-soon deadlines.",
+      "overdueTotal": "{count} overdue",
+      "upcomingReadouts": "Next read-outs",
+      "upcomingReadoutsTooltip": "The next five download obligations due across the fleet — driver-card downloads and vehicle mass-storage downloads — soonest first (overdue ones surface at the top). Source: DeadlineTracker rows of type DRIVER_CARD_DOWNLOAD and VEHICLE_MASS_STORAGE that have a due date. Goal: keep the next read-outs due across both types in view.",
+      "noReadouts": "No upcoming read-outs."
     }
   },
   "deadlines": {

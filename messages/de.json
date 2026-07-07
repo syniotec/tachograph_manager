@@ -92,7 +92,12 @@
     "noNotifications": "Keine offenen Hinweise.",
     "showAllDeadlines": "Alle Fristen anzeigen",
     "openCommandPalette": "Befehlspalette öffnen",
-    "commandPaletteHint": "Befehlspalette (⌘K)"
+    "commandPaletteHint": "Befehlspalette (⌘K)",
+    "create": {
+      "driver": "Neuer Fahrer",
+      "vehicle": "Neues Fahrzeug",
+      "upload": "Datei hochladen"
+    }
   },
   "command": {
     "groupNavigation": "Navigation",
@@ -177,7 +182,14 @@
       "nextCardDeadline": "Nächste Kartenfrist",
       "nextCardDeadlineTooltip": "Zeigt die zeitlich nächste offene Fahrerkarten-Download-Frist der gesamten Flotte (die 28-Tage-Auslesepflicht). Datenquelle: die früheste DeadlineTracker-Zeile vom Typ DRIVER_CARD_DOWNLOAD. Ziel: den dringendsten Kartendownload nicht verpassen.",
       "noCardDeadline": "Keine anstehende Fahrerkarten-Frist.",
-      "deadlinesStartHint": "Fristen starten, sobald eine Fahrerkarte eingelesen wurde."
+      "deadlinesStartHint": "Fristen starten, sobald eine Fahrerkarte eingelesen wurde.",
+      "byEntity": "Handlungsbedarf nach Typ",
+      "byEntityTooltip": "Zwei horizontale Balken (Fahrzeuge, Fahrer) über die überfälligen (rot) und bald fälligen (gelb) Fristen, je nach zugehöriger Entität gruppiert. Datenquelle: dieselben DeadlineTracker-Zeilen wie der Donut, neu gebündelt nach Fahrer- vs. Fahrzeugbezug. Ziel: auf einen Blick sehen, ob Fahrer oder Fahrzeuge die dringlicheren Fristen tragen.",
+      "byEntityClear": "Keine überfälligen oder bald fälligen Fristen.",
+      "overdueTotal": "{count} überfällig",
+      "upcomingReadouts": "Nächste Auslesungen",
+      "upcomingReadoutsTooltip": "Die nächsten fünf fälligen Downloadpflichten der Flotte — Fahrerkarten-Downloads und Fahrzeug-Massenspeicher-Downloads — die frühesten zuerst (überfällige stehen oben). Datenquelle: DeadlineTracker-Zeilen der Typen DRIVER_CARD_DOWNLOAD und VEHICLE_MASS_STORAGE mit Fälligkeitsdatum. Ziel: die nächsten fälligen Auslesungen über beide Typen hinweg im Blick behalten.",
+      "noReadouts": "Keine anstehenden Auslesungen."
     }
   },
   "deadlines": {

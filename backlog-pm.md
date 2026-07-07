@@ -313,14 +313,27 @@ layouts too.
 
 ## 12. Dashboard: overdue-by-entity-type & upcoming-readouts widgets
 
-**Status:** Idea · **Priority:** Low
+**Status:** Done · **Priority:** Low
 
 Small presentational additions on top of what already exists (`DeadlineDonut`,
-`WeekdayBars`, `NextCardDeadline`, "Handlungsbedarf"): a bar chart splitting
-overdue deadlines into vehicles vs. drivers, and a compact "next N readouts
-due" list (date + subject) alongside the single next-deadline card. Mostly
-reuses already-computed deadline data — low effort, optional polish once items
-7–11 land.
+`WeekdayBars`, `NextCardDeadline`, "Handlungsbedarf").
+
+**Shipped** (`app/(app)/dashboard/DashboardCharts.tsx`, `dashboard/page.tsx`):
+- **`OverdueByEntity`** ("Handlungsbedarf nach Typ") — two horizontal stacked
+  bars (Fahrzeuge / Fahrer), each an overdue (red) + due-soon (amber) segment
+  scaled to the larger total so they're directly comparable, with a legend and
+  an "N überfällig" caption. Re-buckets the existing `listDeadlines` rows by the
+  entity a row hangs off (`driverId ? driver : vehicle`) — no new query.
+- **`UpcomingReadouts`** ("Nächste Auslesungen") — the next 5 download
+  obligations across the fleet (`DRIVER_CARD_DOWNLOAD` + `VEHICLE_MASS_STORAGE`),
+  soonest-due first (overdue rows surface at the top via their countdown chip),
+  showing subject · type · due date. Generalises `NextCardDeadline` (single card)
+  to both read-out types. Both filtered/sorted in `page.tsx` from the already-
+  fetched deadlines, with `daysRemaining` computed against the single request
+  clock. New row between the charts row and the attention/recent grid.
+- Both are server components (no chart lib), have `InfoTooltip`s, and are
+  translated DE + EN (`dashboard.charts.byEntity*` / `.upcomingReadouts*`).
+  Verified in the browser (DE, desktop) on the seeded fleet.
 
 ---
 
@@ -424,6 +437,12 @@ What's needed:
 
 - This is a living document — add new items as they come up and move completed
   ones to a changelog or remove them.
+- **Manual create flow** (not a numbered item) is now complete: per-list-page
+  "Neuer Fahrer"/"Neues Fahrzeug" dialogs (prior session) plus the global
+  **"+ Erstellen"** header menu wiring them together (New driver / New vehicle /
+  Upload) — the previously no-op header button is now live
+  (`components/shell/CreateMenu.tsx`; the two dialogs gained a controlled,
+  triggerless mode). This was the handover's suggested next step #1.
 - Items 1–3 are the substantive product gaps; item 4 is an optional UX variation;
   items 5–6 are table-view enhancements — item 6 (the dense Sessions table from
   the Figma "equipment database" design) is now **done**; item 5 (upload history)

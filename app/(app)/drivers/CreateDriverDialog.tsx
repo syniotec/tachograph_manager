@@ -11,12 +11,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { type DriverCreateState, createDriver } from "./actions";
 
-// "New driver" flow: a header button that opens a modal over the driver
-// master-data fields (name, card number, card expiry). On success the action
-// returns the new id; we close the dialog, toast, and navigate to the fresh
-// profile so the user can continue filling in details. Mirrors the inline
-// DriverProfileCard editor's field set and useActionState pattern.
-export function CreateDriverDialog() {
+// "New driver" flow: a modal over the driver master-data fields (name, card
+// number, card expiry). On success the action returns the new id; we toast and
+// navigate to the fresh profile so the user can continue filling in details.
+// Mirrors the inline DriverProfileCard editor's field set and useActionState
+// pattern.
+//
+// Two mount modes: standalone with its own trigger button (the list-page
+// toolbar), or triggerless + controlled via `open`/`onOpenChange` (opened from
+// the global create menu). When controlled, the route change on success unmounts
+// the whole subtree, so there is still no close-in-effect (see the effect below).
+export function CreateDriverDialog({
+  open,
+  onOpenChange,
+  showTrigger = true,
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  showTrigger?: boolean;
+} = {}) {
   const t = useTranslations();
   const router = useRouter();
   const [state, formAction, isPending] = useActionState<DriverCreateState, FormData>(
@@ -36,11 +49,13 @@ export function CreateDriverDialog() {
   }, [state, router, t]);
 
   return (
-    <Dialog.Root>
-      <Dialog.Trigger className={buttonVariants({ size: "sm" })}>
-        <Plus className="size-4" strokeWidth={2.5} />
-        {t("drivers.create.button")}
-      </Dialog.Trigger>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      {showTrigger && (
+        <Dialog.Trigger className={buttonVariants({ size: "sm" })}>
+          <Plus className="size-4" strokeWidth={2.5} />
+          {t("drivers.create.button")}
+        </Dialog.Trigger>
+      )}
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]" />
         <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-border bg-background p-5 shadow-xl outline-none">

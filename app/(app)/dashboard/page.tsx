@@ -1,3 +1,4 @@
+import type { DeadlineType } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { SectionHeader } from "@/components/domain/SectionHeader";
@@ -14,8 +15,12 @@ import { listSessions } from "@/lib/sessions/queries";
 import { cn } from "@/lib/utils";
 import {
   DeadlineDonut,
+  type EntityDeadlineCounts,
   type NextCardDeadlineInfo,
   NextCardDeadline,
+  OverdueByEntity,
+  type UpcomingReadout,
+  UpcomingReadouts,
   WeekdayBars,
 } from "./DashboardCharts";
 
@@ -41,6 +46,47 @@ function nextCardDeadline(deadlines: DeadlineRow[], now: Date): NextCardDeadline
     status: next.status,
     daysRemaining: daysUntil(next.nextDueAt, now),
   };
+}
+
+// Overdue + due-soon deadlines re-bucketed by the entity a row hangs off, for
+// the by-entity bars. Any deadline carrying a driver (card download / card
+// expiry) counts as a driver deadline; everything else (mass storage, §57b)
+// counts as a vehicle deadline. OK / INCOMPLETE rows don't contribute.
+function deadlinesByEntity(deadlines: DeadlineRow[]): EntityDeadlineCounts {
+  const counts: EntityDeadlineCounts = {
+    driver: { overdue: 0, warning: 0 },
+    vehicle: { overdue: 0, warning: 0 },
+  };
+  for (const d of deadlines) {
+    const bucket = d.driverId ? counts.driver : counts.vehicle;
+    if (d.status === "OVERDUE") bucket.overdue += 1;
+    else if (d.status === "WARNING") bucket.warning += 1;
+  }
+  return counts;
+}
+
+// The "read-out" deadline types: the two recurring download obligations. Card
+// expiry and §57b are deadlines too, but not read-outs, so they're excluded.
+const READOUT_TYPES = new Set<DeadlineType>(["DRIVER_CARD_DOWNLOAD", "VEHICLE_MASS_STORAGE"]);
+
+// The next `limit` read-out downloads due across the fleet, soonest-due first
+// (overdue rows sort to the top and read as overdue via their countdown chip).
+function upcomingReadouts(deadlines: DeadlineRow[], now: Date, limit: number): UpcomingReadout[] {
+  return deadlines
+    .filter(
+      (d): d is DeadlineRow & { nextDueAt: Date } =>
+        READOUT_TYPES.has(d.type) && d.nextDueAt != null,
+    )
+    .sort((a, b) => a.nextDueAt.getTime() - b.nextDueAt.getTime())
+    .slice(0, limit)
+    .map((d) => ({
+      id: d.id,
+      dueAt: d.nextDueAt,
+      subject: deadlineSubject(d),
+      type: d.type,
+      status: d.status,
+      daysRemaining: daysUntil(d.nextDueAt, now),
+    }));
 }
 
 type Tone = "overdue" | "pending" | "incomplete" | "neutral";
@@ -114,7 +160,10 @@ export default async function DashboardPage() {
   // listDeadlines is already worst-first; the non-OK rows are exactly what needs
   // a human's attention.
   const attention = deadlines.filter((d) => d.status !== "OK");
-  const nextCard = nextCardDeadline(deadlines, requestNow());
+  const now = requestNow();
+  const nextCard = nextCardDeadline(deadlines, now);
+  const byEntity = deadlinesByEntity(deadlines);
+  const readouts = upcomingReadouts(deadlines, now, 5);
 
   return (
     <>
@@ -166,6 +215,12 @@ export default async function DashboardPage() {
             <DeadlineDonut counts={stats.deadlines} />
             <WeekdayBars counts={weekdayCounts} />
             <NextCardDeadline info={nextCard} />
+          </div>
+
+          {/* Deadline-detail widgets: overdue split by entity + next read-outs */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <OverdueByEntity counts={byEntity} />
+            <UpcomingReadouts items={readouts} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
