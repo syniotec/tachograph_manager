@@ -1,4 +1,4 @@
-import type { ViolationSeverity } from "@prisma/client";
+import type { LiableParty, ViolationSeverity } from "@prisma/client";
 import type { Translate } from "@/lib/i18n/config";
 
 // Localised severity labels using the official EU enforcement categories
@@ -25,6 +25,18 @@ export function violationArticle(t: Translate, code: string): string {
 export function violationDescription(t: Translate, code: string, fallback: string): string {
   const key = CODE_KEY[code];
   return key ? t(`violations.code.${key}`) : fallback;
+}
+
+// Human category (DAILY_DRIVING / BREAK / …) the engine tags each violation with
+// — distinct from the legal `code`, and what the by-type chart groups by. Legacy
+// rows without a category fall back to the localised article label.
+export function violationCategory(t: Translate, category: string | null, code: string): string {
+  return category ? t(`violations.category.${category}`) : violationArticle(t, code);
+}
+
+// Who bears the fine: driver personally / operator (Halter) / working-time bucket.
+export function liablePartyLabel(t: Translate, party: LiableParty): string {
+  return t(`violations.party.${party}`);
 }
 
 // Short code shown alongside the label.

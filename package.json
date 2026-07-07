@@ -14,7 +14,7 @@
     "db:seed": "prisma db seed",
     "db:generate": "prisma generate",
     "db:ingest-fixtures": "tsx prisma/ingest-fixtures.ts",
-    "db:seed-violations": "tsx prisma/seed-mock-violations.ts",
+    "db:compute-violations": "tsx prisma/compute-violations.ts",
     "db:seed-mock-fleet": "tsx prisma/seed-mock-fleet.ts"
   },
   "prisma": {

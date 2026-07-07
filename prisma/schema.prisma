@@ -47,6 +47,17 @@ enum ViolationSeverity {
   MOST_SERIOUS // MSI
 }
 
+// Who German enforcement holds primarily liable for an infringement. EU 561
+// driving/rest breaches fall on the driver personally; weekly-planning breaches
+// are the operator's (Halter) organisational duty. WORKING_TIME is reserved for
+// §21a ArbZG working-time breaches (needs decoded other-work data — not computed
+// yet), so the fines-by-party report has a home for them later.
+enum LiableParty {
+  DRIVER
+  COMPANY
+  WORKING_TIME
+}
+
 model Company {
   id         Int               @id @default(autoincrement())
   name       String
@@ -206,10 +217,14 @@ model Violation {
   vehicleId   String?
   sessionId   String?
   occurredAt  DateTime
-  code        String // EU 561 article reference
-  description String
+  code        String // EU 561 article reference (legal citation, e.g. "Art. 6 Abs. 1")
+  category    String? // stable grouping key localized in labels.ts (DAILY_DRIVING/BREAK/…) — drives charts, distinct from the article code
+  description String // specific detail incl. the measured magnitude (DE ground truth)
   severity    ViolationSeverity
-  isMock      Boolean           @default(true) // all v1 rows are mocked
+  liableParty LiableParty? // driver / operator / working-time bucket
+  fineEur      Int? // whole EUR from the bundeseinheitlicher Bußgeldkatalog (reference data)
+  // isMock retained for a future manual-entry path; the rule engine writes false.
+  isMock      Boolean           @default(true)
 
   company Company  @relation(fields: [companyId], references: [id])
   driver  Driver?  @relation(fields: [driverId], references: [id])

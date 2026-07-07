@@ -1,170 +1,171 @@
-# Handover — 2026-07-07 session
+# Handover — 2026-07-07 session (EU 561 engine)
 
 Context for whoever (human or Claude) picks this up next. Read this before
-touching the `.ddd` parser (`lib/ddd/`), the deadline engine
-(`lib/deadlines/`), the new profile-edit forms, or the Violations page — it
-explains *why* things landed the way they did. The prior handover
-(2026-07-06, now superseded) covered items 9–11 and the mock fleet.
+touching the Violations page or the new violation engine (`lib/violations/`) — it
+explains *why* things landed the way they did. The prior handover (also
+2026-07-07, now superseded) covered items 7, 8, 14 and the Violations *visualisation*
+on top of mock data; **this** session replaced that mock data with a real rule
+engine (backlog item 3).
 
 ## What this session was
 
-Four threads, all done:
+One thread, done end-to-end: **item 3 — the real EU 561 violation engine.** The
+Violations screen *looked* real last session but was 100% demo data behind a
+"Demo-Daten" banner. It now runs a genuine rule engine that derives violations
+from the parsed driving sessions, with the three extra `Violation` fields (fine /
+liable party / category) item 3 called for.
 
-1. **Item 7 — structured binary `.ddd` decoding** (was the "biggest lift").
-2. **Item 8 — the `DRIVER_CARD_EXPIRY` deadline type** (unblocked by item 7).
-3. **Editable driver & vehicle master data** (new backlog item 14).
-4. **Bringing the Violations page alive** — rich mock data + a real chart
-   dashboard, then a modern colour palette for the graphs.
+Everything was committed to `main` and pushed to GitHub.
 
-Plus: two new backlog items (15, 16) were requested, and everything was
-committed to `main` and pushed to GitHub.
+## The two scope decisions (both the user's call)
 
-## 1. Item 7 — binary `.ddd` decoding (DONE, pragmatic scope)
+**1. Path A — approximation, not exact.** EU 561 is legally defined over the
+driver card's minute-resolution *activity* records (DRIVING / OTHER_WORK /
+AVAILABILITY / REST). Those are **not decoded** — item 7 deliberately stopped at
+anchor-based extraction and the ASN.1 activity decoder was declined. Rather than
+block item 3 on that parser lift, the user chose **Path A**: derive violations
+from the speed episodes we already have — **DRIVE = a speed episode, REST = the
+gap between episodes.** (Path B — decode the VU *Activities* TREP first for a
+regulation-exact result — was laid out and explicitly deferred.)
 
-**The key discovery:** the two fixtures (`tacho_file_20260528_*.ddd`) are
-**Gen2 Smart-Tachograph _Vehicle-Unit_ downloads**, not driver-card downloads.
-The 1-Hz speed blocks are genuine `VuDetailedSpeedBlock` records and the header
-is a real BER-TLV ECC certificate chain (`76 31` = SID `0x76` + TREP `0x31`,
-"VU Overview Gen2 v2"). This changed the whole scope: a VU download carries the
-card's **expiry** (in its card insertion/withdrawal records) but **not** the
-holder's date of birth (DOB lives only on an actual driver-card download's
-`EF_Identification`, which we don't have a fixture for).
+**2. "All three now"** — include `fineEur` + `liableParty` + `category` in this
+pass (not just the engine), even though `fineEur` meant sourcing Bußgeldkatalog
+values. This unblocks item 13's data dependency.
 
-So the approach was **pragmatic anchor-based extraction** (matching the existing
-`identity.ts` regex/marker philosophy), *not* a full ASN.1 VU decoder. The user
-explicitly chose this over the heavier "full decoder" option.
+## The architecture — decoupled so Path B is a *feeder swap*, not a rewrite
 
-**Shipped** (`lib/ddd/identity.ts` + `types.ts`, cross-fixture Vitest in
-`parse.test.ts`):
-- **Driver card expiry** — the 4-byte TimeReal in the card record, anchored on
-  the same `\x01\x0D<cardNumber>` marker the name extractor uses (`+19` bytes,
-  past the 16-char number + 1 generation byte). Both fixtures decode to
-  `2029-08-28T23:59:59`. → `Driver.cardExpiryDate`.
-- **Workshop/company card** (`D[WC]` prefix, `DW00000778885003`) recorded on the
-  VU → `TachoFile.workshopCardNumber`.
-- **Operator name/address** (was parsed then dropped) → `TachoFile.operatorName`
-  / `operatorAddress`.
+This is the important design decision. `lib/violations/engine/`:
 
-**Deliberately NOT done** (documented in `backlog-pm.md` item 7 so nobody
-re-chases them):
-- **Driver DOB** — not present in a VU download at all.
-- **Vehicle odometer** and **VU software version** — not cleanly anchorable
-  without a real ASN.1 VU-record decoder (the odometer frequency-probe only hit
-  false positives inside the speed-block region). Still deferred.
+- **`types.ts`** — the seam: `ActivityInterval { start, end, kind: DRIVE|REST }`.
+  The rules read this normalised timeline and **never touch raw speed**.
+- **`feeder.ts`** — `sessionsToIntervals()`: the ONLY thing that knows about speed
+  episodes. Sorts a driver's episodes, emits a DRIVE per (merged) episode and a
+  REST per gap. **Merges overlapping episodes** (dedups re-imports + handles a
+  driver logged in two vehicles). **Never emits a rest before the first or after
+  the last episode** — a coverage-edge gap tells us nothing about a real rest.
+- **`rules.ts`** — the four EU 561 rules + Reg (EU) 2016/403 severity bands.
+- **`fines.ts`** — the Bußgeldkatalog table.
+- **`index.ts`** — `computeViolations(oneDriversSessions)` orchestrates feeder → rules.
 
-**Known quirk left as-is (low risk):** `VU_SERIAL_RE = /D[UW].../` still slurps
-the `DW` workshop *card* into `identity.vuSerials` (and `parse.test.ts` asserts
-it there). Harmless — ingest picks the alphabetically-first serial (`DU…`, the
-real VU serial) for vehicle identity. Tightening it touches the duplicate
-heuristic + a test, so it was left. Noted in the backlog.
+**If the activity decoder ever lands, you rewrite `feeder.ts` to emit true
+activity intervals and change nothing else** — `rules.ts`, `fines.ts` and all 36
+engine tests stay as-is. That was the whole point of the abstraction.
 
-Schema: migration `20260707072050_add_card_expiry_workshop_operator_fields`
-added `Driver.cardExpiryDate`, `TachoFile.{workshopCardNumber,operatorName,
-operatorAddress}`, and the `DeadlineType.DRIVER_CARD_EXPIRY` enum value.
+Persistence: **`lib/violations/recompute.ts`** `recomputeViolations(companyId)`
+(mirrors `deadlines/recompute.ts`) loads sessions grouped by driver, runs the
+engine, resolves each violation's vehicle from its anchoring episode, and
+replaces the whole `Violation` set atomically. Driven by
+**`prisma/compute-violations.ts`** → `pnpm db:compute-violations`.
 
-## 2. Item 8 — `DRIVER_CARD_EXPIRY` deadline (DONE)
+## The four rules (approximation thresholds)
 
-Modelled in the existing interval engine as a **fixed due date**:
-`INTERVAL_DAYS.DRIVER_CARD_EXPIRY = 0` so `nextDueAt == the expiry date`, with a
-generous **60-day** `WARNING_DAYS` lead (card renewal takes weeks). `recompute.ts`
-creates a row **only** for drivers with a known `cardExpiryDate` (no manual-entry
-path exists, so an INCOMPLETE row would be a dead end — unlike §57b). Surfaced
-with a `CalendarClock` icon in `/deadlines` (all scopes), the dashboard's
-Handlungsbedarf, the notification feed, and `/drivers/[id]`. The `/deadlines`
-drivers scope gained a **Type column + scope-aware type filter** (it holds two
-types now — the old "hide the filter in drivers scope" rule was replaced by a
-`typeOptions.length > 1` check). Mock-fleet drivers get synthetic expiry dates
-spread across OK/WARNING/OVERDUE (`expiryForStatus` in `seed-mock-fleet.ts`).
+Only **clear** breaches flag; the regulation's "N times per week" extensions stay
+unflagged to keep false positives low.
 
-## 3. Editable driver & vehicle master data (item 14, DONE)
+| Rule | Category | Flags when | Liable party |
+|---|---|---|---|
+| Art. 6(1) | `DAILY_DRIVING` | daily driving **> 10h** (9–10h extension not flagged) | COMPANY |
+| Art. 7 | `BREAK` | continuous driving **> 4.5h** without a ≥45-min break | DRIVER |
+| Art. 8(2) | `DAILY_REST` | a daily rest (a boundary gap ≥7h) **< 9h** | DRIVER |
+| Art. 6(3) | `WEEKLY_DRIVING` | ISO-week driving **> 56h** | COMPANY |
 
-`/drivers/[id]` and `/vehicles/[id]` identity cards are now editable inline
-(pencil → form → Save), mirroring the §57b editor's `useActionState` pattern.
-- **Driver** (`app/(app)/drivers/actions.ts` `updateDriver`, `DriverProfileCard`):
-  first/last name, card number, card expiry. Save clears `isStub`.
-- **Vehicle** (`app/(app)/vehicles/actions.ts` `updateVehicle`,
-  `VehicleProfileCard`): registration, VIN, manufacturer, and the **device
-  identifier** (VU serial) — the user asked specifically for the device id; the
-  rest was added for a complete form.
-- **Identity-key cascade (important):** card number and VU serial are the unique
-  keys that link download history and drive the deadline clocks. Correcting one
-  (old and new both non-null) relinks the denormalized `TachoFile.cardNumber` /
-  `vuSerial` in the same transaction and re-runs `recomputeDeadlines`, so
-  deadlines never go stale or orphan their files. Collision-guarded (P2002 +
-  pre-check), tenant-guarded, `revalidatePath("/", "layout")`. Both cascades were
-  verified end-to-end in the browser and reverted.
-- **Gotcha:** the Base UI `Input` is an uncontrolled `FieldControl` that warns
-  when its `defaultValue` prop changes after a save revalidates. Fixed by keying
-  the `<form>` to the persisted values so it remounts fresh (`formKey`). If you
-  add more inputs, keep them under that key or the warning returns.
+- **Days** are split by a REST ≥7h (`DAY_BOUNDARY_REST`); a shorter gap is a
+  break/wait, not a failed overnight rest — a conservative heuristic.
+- **Continuous-driving runs** only reset on a single ≥45-min gap. The 15+30 split
+  break isn't reconstructed (documented limitation → possible false positive).
+- **Severity bands** are real (Reg 2016/403), keyed on how far over/under the
+  limit — not random. All four MI/SI/VSI/MSI appear in the seeded data.
 
-## 4. Violations page — brought to life (part of item 3's presentation)
+## The three new fields
 
-Was 4 mock violations on one driver. Now:
-- **Rich mock data** (`lib/violations/mock.ts` `seedMockViolations`, run by
-  `pnpm db:seed-violations`): ~150 violations across the whole mock fleet,
-  power-law repeat offenders (roster **shuffled** first so the real "Gerd Walter"
-  isn't always the top offender), recency-biased dates over 12 weeks, and
-  code→severity correlation. Idempotent wipe-and-regenerate. Still `isMock`
-  behind the "Demo-Daten" banner.
-- **Chart dashboard** (`app/(app)/violations/SeverityCharts.tsx` + `page.tsx`),
-  all server-rendered SVG/CSS: KPI tiles, a weekly **violations-over-time**
-  stacked-severity trend (hero), a **severity donut**, a **by-violation-type**
-  breakdown, and **top-offender** rankings for drivers + vehicles (one generic
-  `SeverityBars` component reused three times).
-- **Graph colours modernised** (user feedback: black/red/yellow looked dated).
-  `SEVERITY_FILL` is now a modern cool→warm ramp — `#7dd3fc` sky → `#818cf8`
-  indigo → `#a855f7` violet → `#db2777` magenta. This is hardcoded hex in
-  `SeverityCharts.tsx` (not a Figma token) — deliberately, to keep it localized
-  and easy to tweak. The dashboard's status donut (green/amber/red) was left
-  alone: that's semantic compliance status, not "outdated".
+- **`fineEur`** (`fines.ts`) — bundeseinheitlicher Bußgeldkatalog **2026**, rates
+  confirmed via live web search: driving overrun **30→60 €/½h** (tiered at 2h),
+  break **30 €/15 min**, rest **30→60 €/h** (tiered). Operator pays **3×** the
+  driver (`OPERATOR_MULTIPLIER`). Published base rates — real notices add fees;
+  reported as a **Richtwert**.
+- **`liableParty`** (new `LiableParty` enum DRIVER / COMPANY / WORKING_TIME) —
+  single-attribution *simplification* along a defensible line: **driving-TIME
+  overruns (daily/weekly) → operator** (Halterverantwortung / scheduling),
+  **break + rest → driver** (personal duty). Both parties are technically
+  co-liable; this split is what makes the fines-by-party chart non-trivial.
+  **`WORKING_TIME` (§21a ArbZG) is a reserved, currently-unused enum value** — it
+  needs other-work data we don't decode.
+  ⚠️ *Originally only WEEKLY→COMPANY, which left COMPANY empty (weekly rarely
+  trips in the thin mock data). Moving DAILY_DRIVING→COMPANY too is what gives the
+  two-party split. If you re-tune, keep at least one common category on COMPANY.*
+- **`category`** (`String?` stable key, localised in `labels.ts`
+  `violationCategory()`) — DAILY_DRIVING/BREAK/DAILY_REST/WEEKLY_DRIVING. Drives
+  the by-type chart; distinct from the article `code` (the legal citation, still
+  stored + shown). Kept a String (not enum) for flexibility ahead of item 16.
 
-**This is still demo data.** The real EU-561 rule engine (backlog item 3) is what
-makes the numbers real; the banner stays honest about that.
+Schema: migration `20260707090728_add_violation_fine_fields` added the three
+fields (all **nullable** — avoids the interactive data-loss prompt; the engine
+always sets them) and the `LiableParty` enum.
 
-## 5. New backlog items requested this session
+## What changed around the engine
 
-- **Item 15** (Open, Medium): every page/feature/graph should get an explanation
-  `InfoTooltip` with developer-facing hover text describing what it is and how it
-  should work.
-- **Item 16** (Open, High, waiting on spec): the app is to be **rewritten to a
-  system architecture the user will provide, after all other backlog work is
-  done**. Treat that spec as authoritative and carry over the domain logic proven
-  here. Do this **last**.
+- **Mock path retired:** `lib/violations/mock.ts` + `prisma/seed-mock-violations.ts`
+  deleted; `db:seed-violations` → **`db:compute-violations`** (README updated).
+- **`isMock` kept but vestigial** — the engine always writes `false`; the field
+  stays for a possible future manual-entry path. The banner no longer keys on it.
+- **Reset semantics changed:** violations are now fully derived, so
+  `resetCompanyData` deletes **all** company violations (was: only `isMock=false`,
+  preserving demo rows). Settings copy (DE+EN) updated — no more "Demo-Verstöße
+  bleiben erhalten".
+- **UI** (`app/(app)/violations/page.tsx`, `SeverityCharts.tsx`): "Demo-Daten"
+  banner → **methodology note** (`Info` icon, always on); a **total-fines KPI**;
+  the by-type chart now groups by **category**; a new **fines-by-liable-party**
+  chart (`FinesByParty`); fine + party + measured magnitude ("10:47 h / max
+  10:00 h") in the table/cards. `formatEur` added to `lib/format.ts`.
+- **The "—" vehicle fix (subtle, don't undo):** aggregate day/week violations —
+  and break violations anchored on a *merged* episode — have `sessionId=null` →
+  `vehicleId=null`. `summarize()` in `page.tsx` **excludes null-vehicle rows from
+  the "By vehicle" ranking and the affected-vehicle count**, else a blank "—"
+  bucket (99 rows) tops the offenders chart. Per-row the "—" still shows in the
+  table (honest: that violation has no single vehicle).
 
 ## Local state right now
 
-- Docker Postgres running (`docker compose up -d db`, port 55432), migrated.
-- Seed chain (all re-run this session): company/admin → `db:ingest-fixtures`
-  (2 real files) → `db:seed-mock-fleet` (50 drivers, 30 vehicles) →
-  `db:seed-violations` (~150 violations). Real driver Gerd Walter has
-  `cardExpiryDate` 2029-08-28; the real vehicle MH 54 has `workshopCardNumber`
-  + operator persisted.
-- To rebuild from scratch: reset tacho data (Settings → Datenreset, or the
-  `resetCompanyData` logic), then the seed chain above.
+- Docker Postgres running (port 55432), migrated (incl. the new fields).
+- Seed chain: company/admin → `db:ingest-fixtures` → `db:seed-mock-fleet` →
+  **`db:compute-violations`** (run last — needs sessions to exist).
+- Current data (company 1): **411 violations / 51 drivers / €96,570 total**;
+  party split Driver €77,940 / Operator €18,630; all four severities present.
+  BREAK dominates (353) — see the artifact note below.
 
 ## Verification done this session
 
-- `npx tsc --noEmit -p tsconfig.json` — clean
-- `pnpm lint` — clean
-- `pnpm test` — **30/30 passing** (added parser card-expiry/workshop-card tests
-  and a `DRIVER_CARD_EXPIRY` fixed-due-date compute test)
-- Browser walkthrough: `/drivers/[id]` + `/vehicles/[id]` edit flows (card-expiry
-  edit → deadline recompute; VU-serial edit → TachoFile relink, both reverted),
-  `/deadlines` drivers scope (new Type column + filter), and the Violations
-  dashboard (trend, donut, by-type, offenders) in DE and EN, desktop + mobile.
-  No current console errors (stale HMR/base-ui warnings in the buffer are from
-  mid-edit states, not the final code).
+- `npx tsc --noEmit` clean · `pnpm lint` clean · `pnpm test` **66/66** (30 prior +
+  36 new: feeder overlap/gap/coverage-edge, each rule at its boundaries, the fine
+  table, end-to-end).
+- Browser walkthrough on real seeded data in **DE + EN, desktop + mobile**:
+  methodology banner, 5 KPIs, trend, severity donut, by-category, top offenders,
+  fines-by-party, and the table (fine column + party sub-label). No console errors.
+
+## Known quirk / honest caveat (left as-is)
+
+On the **mock fleet**, a driver's synthetic sessions (own card stream + partner
+vehicle streams) can overlap in time, so the feeder merges them into long
+continuous runs → **BREAK violations dominate**, including implausible 12h+
+continuous runs. This is a **mock-data artifact**, not an engine flaw (real card
+data is one-vehicle-at-a-time, so episodes wouldn't overlap like this). The
+methodology banner covers it. Reshaping the mock generator for realistic driving
+patterns was out of scope. If a demo needs a cleaner distribution, that's the
+lever — not the engine.
 
 ## Suggested next steps
 
-1. **Item 3 — real EU 561 violation engine.** Biggest product-correctness gap.
-   The Violations page *looks* real now but is 100% demo data. Note: a
-   regulation-exact engine needs driver **activity** records (driving/rest/work),
-   which — like the deferred odometer — aren't decoded yet; a speed-episode
-   *approximation* is possible on today's data. Decide which.
-2. **Item 15 — explanation icons.** Low-risk, spreads across every screen; good
-   groundwork before the rewrite (item 16) so intent is documented.
+1. **Item 15 — explanation `InfoTooltip`s** on every page/feature/graph. Low-risk,
+   spreads everywhere, good groundwork before the rewrite (item 16). The Violations
+   charts already model the pattern (each has an `InfoTooltip`).
+2. **Item 13 — weekly violation PDF report.** Its data dependency (fine / party /
+   category) is now **satisfied**; only the report page + a PDF-render approach
+   remain to be chosen.
 3. **Item 12 — dashboard polish widgets.** Small quick win.
+4. **Path B (engine follow-up), when appetite exists:** decode the VU *Activities*
+   TREP → real per-driver activity, and **swap `feeder.ts`** to emit those
+   intervals. The rule engine and its tests do not change. First verify the
+   fixtures actually carry a clean Activities TREP (unconfirmed).
 
-Item 16 (rewrite) is explicitly meant to come **after** everything else.
+Item 16 (rewrite to a provided architecture) is still explicitly **last** — carry
+this engine's domain logic and the interval abstraction over.

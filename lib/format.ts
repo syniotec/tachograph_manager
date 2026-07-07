@@ -33,6 +33,15 @@ const timeSecFmt = new Intl.DateTimeFormat("de-DE", {
   second: "2-digit",
 });
 
+// Whole-euro amounts (Bußgeldkatalog fines). "90 €" in both locales — the symbol
+// is unambiguous EU-wide, so no per-locale variant.
+const eurFmt = new Intl.NumberFormat("de-DE", {
+  style: "currency",
+  currency: "EUR",
+  maximumFractionDigits: 0,
+});
+export const formatEur = (amount: number): string => eurFmt.format(amount);
+
 export const formatDate = (d: Date): string => dateFmt.format(d);
 export const formatTime = (d: Date): string => timeFmt.format(d);
 export const formatTimeSec = (d: Date): string => timeSecFmt.format(d);

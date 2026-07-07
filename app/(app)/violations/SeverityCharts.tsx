@@ -1,7 +1,8 @@
-import type { ViolationSeverity } from "@prisma/client";
+import type { LiableParty, ViolationSeverity } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
 import { InfoTooltip } from "@/components/ui/info-tooltip";
-import { SEVERITY_CODE, severityLabel } from "@/lib/violations/labels";
+import { formatEur } from "@/lib/format";
+import { liablePartyLabel, SEVERITY_CODE, severityLabel } from "@/lib/violations/labels";
 import { cn } from "@/lib/utils";
 
 // Modern ordinal ramp for the severity charts: a cool → warm gradient
@@ -248,6 +249,60 @@ export async function SeverityBars({
         </div>
       )}
       {footnote && <p className="mt-4 text-2xs text-muted-foreground">{footnote}</p>}
+    </section>
+  );
+}
+
+// ── Fines by liable party ────────────────────────────────────────────────────
+// Sums the guide-value Bußgeld per liable party (driver / operator). A distinct
+// per-party colour, not the severity ramp — this bar measures euros, not counts.
+// Sets up the weekly fines-by-party report (backlog item 13).
+const PARTY_FILL: Record<LiableParty, string> = {
+  DRIVER: "#818cf8", // indigo
+  COMPANY: "#db2777", // magenta
+  WORKING_TIME: "#7dd3fc", // sky
+};
+
+export interface PartyFine {
+  party: LiableParty;
+  count: number;
+  fineSum: number;
+}
+
+export async function FinesByParty({
+  parties,
+  className,
+}: {
+  parties: PartyFine[];
+  className?: string;
+}) {
+  const t = await getTranslations();
+  const max = Math.max(1, ...parties.map((p) => p.fineSum));
+
+  return (
+    <section className={cn("rounded-xl border border-border bg-background p-4", className)}>
+      <div className="mb-3 flex items-center gap-1.5">
+        <h2 className="text-sm font-semibold">{t("violations.charts.byParty")}</h2>
+        <InfoTooltip text={t("violations.charts.byPartyTooltip")} />
+      </div>
+      <div className="flex flex-col gap-2.5">
+        {parties.map((p) => (
+          <div key={p.party} className="flex items-center gap-3">
+            <span className="w-28 shrink-0 truncate text-xs font-medium">
+              {liablePartyLabel(t, p.party)}
+            </span>
+            <div className="h-5 flex-1 overflow-hidden rounded bg-muted">
+              <div
+                className="h-full rounded"
+                style={{ width: `${(p.fineSum / max) * 100}%`, backgroundColor: PARTY_FILL[p.party] }}
+              />
+            </div>
+            <span className="w-24 shrink-0 text-right text-xs font-semibold tabular-nums">
+              {formatEur(p.fineSum)}
+            </span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

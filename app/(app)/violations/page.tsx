@@ -1,22 +1,27 @@
-import { FlaskConical, ShieldCheck } from "lucide-react";
+import type { LiableParty } from "@prisma/client";
+import { Info, ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/domain/EmptyState";
 import { StatusChip } from "@/components/domain/StatusChip";
 import { AppHeader } from "@/components/shell/AppHeader";
 import { getSessionCompanyId } from "@/lib/auth/session";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatEur } from "@/lib/format";
 import type { Translate } from "@/lib/i18n/config";
 import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import { cn } from "@/lib/utils";
 import {
+  liablePartyLabel,
   SEVERITY_CODE,
   severityLabel,
   severityToVariant,
   violationArticle,
+  violationCategory,
   violationDescription,
 } from "@/lib/violations/labels";
 import { listViolations, type ViolationRow } from "@/lib/violations/queries";
 import {
+  FinesByParty,
+  type PartyFine,
   type SeverityBar,
   SeverityBars,
   type SeverityCounts,
@@ -25,8 +30,11 @@ import {
   type WeekBucket,
 } from "./SeverityCharts";
 
+// Party order for the fines-by-liability chart; only parties with fines render.
+const PARTY_ORDER: LiableParty[] = ["DRIVER", "COMPANY", "WORKING_TIME"];
+
 const ROW =
-  "grid grid-cols-[6.5rem_8rem_6rem_minmax(12rem,1fr)_10rem] items-center gap-3 px-3";
+  "grid grid-cols-[6rem_7.5rem_6rem_minmax(11rem,1fr)_5.5rem_9.5rem] items-center gap-3 px-3";
 
 const WEEKS = 12;
 const WEEK_MS = 7 * 86_400_000;
@@ -59,6 +67,8 @@ function summarize(t: Translate, violations: ViolationRow[], nowMs: number) {
   const byVehicle = new Map<string, SeverityBar>();
   const byDriver = new Map<string, SeverityBar>();
   const byType = new Map<string, SeverityBar>();
+  const partyFines = new Map<LiableParty, PartyFine>();
+  let totalFine = 0;
 
   const weeks: WeekBucket[] = Array.from({ length: WEEKS }, (_, i) => {
     const start = new Date(nowMs - (WEEKS - i) * WEEK_MS);
@@ -74,12 +84,27 @@ function summarize(t: Translate, violations: ViolationRow[], nowMs: number) {
     severityCounts[v.severity] += 1;
 
     const driver = driverLabel(v.driver);
-    const vehicle = vehicleLabel(v.vehicle);
     drivers.add(driver);
-    vehicles.add(vehicle);
     bump(byDriver, driver, v.severity);
-    bump(byVehicle, vehicle, v.severity);
-    bump(byType, violationArticle(t, v.code), v.severity);
+    // Aggregate day/week violations (and merged-episode breaks) have no single
+    // vehicle — exclude them from the vehicle ranking/count so a blank "—" bucket
+    // can't top the offenders chart.
+    if (v.vehicle) {
+      const vehicle = vehicleLabel(v.vehicle);
+      vehicles.add(vehicle);
+      bump(byVehicle, vehicle, v.severity);
+    }
+    // Group by human category (falls back to the article code for legacy rows).
+    bump(byType, violationCategory(t, v.category, v.code), v.severity);
+
+    const fine = v.fineEur ?? 0;
+    totalFine += fine;
+    if (v.liableParty) {
+      const pf = partyFines.get(v.liableParty) ?? { party: v.liableParty, count: 0, fineSum: 0 };
+      pf.count += 1;
+      pf.fineSum += fine;
+      partyFines.set(v.liableParty, pf);
+    }
 
     const idxFromEnd = Math.floor((nowMs - v.occurredAt.getTime()) / WEEK_MS);
     if (idxFromEnd >= 0 && idxFromEnd < WEEKS) {
@@ -98,6 +123,8 @@ function summarize(t: Translate, violations: ViolationRow[], nowMs: number) {
     severityCounts,
     driverCount: drivers.size,
     vehicleCount: vehicles.size,
+    totalFine,
+    partyFines: PARTY_ORDER.map((p) => partyFines.get(p)).filter((p): p is PartyFine => Boolean(p)),
     weeks,
     typeBars: [...byType.values()].sort((a, b) => b.total - a.total),
     driverBars: topBars(byDriver),
@@ -137,7 +164,6 @@ export default async function ViolationsPage() {
   const companyId = await getSessionCompanyId();
   const violations = await listViolations(companyId);
 
-  const hasMock = violations.some((v) => v.isMock);
   const summary = summarize(t, violations, requestNowMs());
 
   return (
@@ -145,10 +171,10 @@ export default async function ViolationsPage() {
       <AppHeader title={t("nav.violations")} tooltip={t("violations.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-          {hasMock && (
+          {violations.length > 0 && (
             <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-              <FlaskConical className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
-              <span>{t("violations.demoBanner")}</span>
+              <Info className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
+              <span>{t("violations.methodologyBanner")}</span>
             </div>
           )}
 
@@ -163,7 +189,7 @@ export default async function ViolationsPage() {
           ) : (
             <>
               {/* Severity KPIs */}
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                 <Tile
                   label={t("violations.tileViolations")}
                   value={summary.total}
@@ -174,6 +200,11 @@ export default async function ViolationsPage() {
                   value={summary.severe}
                   sub={t("violations.tileVsiMsi")}
                   tone="overdue"
+                />
+                <Tile
+                  label={t("violations.tileFines")}
+                  value={formatEur(summary.totalFine)}
+                  sub={t("violations.tileFinesSub")}
                 />
                 <Tile
                   label={t("violations.tileDrivers")}
@@ -212,6 +243,9 @@ export default async function ViolationsPage() {
                 />
               </div>
 
+              {/* Fines split by liable party (guide-value Bußgeldkatalog totals) */}
+              {summary.partyFines.length > 0 && <FinesByParty parties={summary.partyFines} />}
+
               <h2 className="mt-2 text-sm font-semibold">{t("violations.allViolations")}</h2>
               {/* Mobile / tablet: stacked cards */}
               <ul className="flex flex-col gap-2 lg:hidden">
@@ -229,12 +263,18 @@ export default async function ViolationsPage() {
                       </StatusChip>
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {violationDescription(t, v.code, v.description)}
+                      <span className="text-foreground">{violationCategory(t, v.category, v.code)}</span>
+                      {" · "}
+                      {v.category ? v.description : violationDescription(t, v.code, v.description)}
                     </span>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                       <span className="tabular-nums">{formatDate(v.occurredAt)}</span>
                       <span className="truncate">{driverLabel(v.driver)}</span>
                       <span className="truncate">{vehicleLabel(v.vehicle)}</span>
+                      <span className="ml-auto font-medium text-foreground tabular-nums">
+                        {formatEur(v.fineEur ?? 0)}
+                        {v.liableParty ? ` · ${liablePartyLabel(t, v.liableParty)}` : ""}
+                      </span>
                     </div>
                   </li>
                 ))}
@@ -243,18 +283,19 @@ export default async function ViolationsPage() {
               {/* Desktop: dense table */}
               <div className="hidden overflow-x-auto rounded-lg border border-border bg-background lg:block">
                 <div
-                  className={`${ROW} h-9 min-w-[52rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
+                  className={`${ROW} h-9 min-w-[56rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
                 >
                   <span>{t("violations.colDate")}</span>
                   <span>{t("violations.colDriver")}</span>
                   <span>{t("violations.colVehicle")}</span>
                   <span>{t("violations.colViolation")}</span>
+                  <span className="text-right">{t("violations.colFine")}</span>
                   <span className="text-right">{t("violations.colSeverity")}</span>
                 </div>
 
                 <ul className="divide-y divide-border">
                   {violations.map((v) => (
-                    <li key={v.id} className={`${ROW} min-w-[52rem] py-2.5 text-sm`}>
+                    <li key={v.id} className={`${ROW} min-w-[56rem] py-2.5 text-sm`}>
                       <span className="tabular-nums">{formatDate(v.occurredAt)}</span>
                       <span className="truncate">{driverLabel(v.driver)}</span>
                       <span className="truncate">{vehicleLabel(v.vehicle)}</span>
@@ -263,8 +304,18 @@ export default async function ViolationsPage() {
                           {t("violations.codePrefix", { code: violationArticle(t, v.code) })}
                         </span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {violationDescription(t, v.code, v.description)}
+                          {violationCategory(t, v.category, v.code)}
+                          {" · "}
+                          {v.category ? v.description : violationDescription(t, v.code, v.description)}
                         </span>
+                      </span>
+                      <span className="flex flex-col items-end">
+                        <span className="font-medium tabular-nums">{formatEur(v.fineEur ?? 0)}</span>
+                        {v.liableParty && (
+                          <span className="text-2xs text-muted-foreground">
+                            {liablePartyLabel(t, v.liableParty)}
+                          </span>
+                        )}
                       </span>
                       <span className="flex justify-end">
                         <StatusChip status={severityToVariant(v.severity)}>

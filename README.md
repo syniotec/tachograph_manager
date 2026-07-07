@@ -37,7 +37,7 @@ docker compose up -d          # starts Postgres (host port 55432) + the app on :
 # The container does NOT auto-migrate/seed — run these once:
 docker compose exec app pnpm db:migrate          # apply migrations (auto-seeds company + admin)
 docker compose exec app pnpm db:ingest-fixtures  # load the two real .ddd downloads
-docker compose exec app pnpm db:seed-violations  # demo EU 561 violations
+docker compose exec app pnpm db:compute-violations  # derive EU 561 violations from the sessions
 ```
 
 Then open <http://localhost:3000>. The Supabase keys in `.env` can stay as
@@ -54,7 +54,7 @@ cp .env.example .env          # set DATABASE_URL / DIRECT_URL to your Postgres
 pnpm db:generate              # generate the Prisma client
 pnpm db:migrate               # apply migrations (auto-seeds company + admin)
 pnpm db:ingest-fixtures       # load the two real .ddd downloads
-pnpm db:seed-violations       # demo EU 561 violations
+pnpm db:compute-violations    # derive EU 561 violations from the sessions
 
 pnpm dev                      # http://localhost:3000
 ```
@@ -92,7 +92,7 @@ All seed scripts target the pilot tenant (company `1`) and are idempotent.
 | `pnpm db:migrate` | Apply migrations (`prisma migrate dev`, auto-runs `db:seed`) |
 | `pnpm db:seed` | Seed the company + admin user |
 | `pnpm db:ingest-fixtures` | Ingest the two committed `.ddd` downloads → sessions, vehicles, drivers, deadlines (the later file flags as a probable duplicate) |
-| `pnpm db:seed-violations` | Populate demo EU 561 violations |
+| `pnpm db:compute-violations` | Derive real EU 561 violations from driving sessions via the rule engine (run after sessions exist) |
 
 ## Common scripts
 

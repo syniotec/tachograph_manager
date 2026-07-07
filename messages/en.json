@@ -398,8 +398,8 @@
     }
   },
   "violations": {
-    "tooltip": "Detected breaches of EU Regulation 561, categorised by severity.",
-    "demoBanner": "Demo data: these violations are for illustration only and are not computed from the trips.",
+    "tooltip": "Breaches of EU Regulation 561 derived from the trips, categorised by severity. Approximation method — see the note on the page.",
+    "methodologyBanner": "Approximation: violations are derived from speed episodes (driving = episode, rest = gap) — detailed activity records (driving/rest/work) are not decoded yet. Fines follow Germany's federal Bußgeldkatalog as a guide value.",
     "emptyTitle": "No violations recorded",
     "emptyDescription": "Detected breaches of EU Regulation 561 will appear here.",
     "tileViolations": "Violations",
@@ -410,11 +410,15 @@
     "tileDriversSub": "with violations",
     "tileVehicles": "Affected vehicles",
     "tileVehiclesSub": "with violations",
+    "tileFines": "Total fines",
+    "tileFinesSub": "guide value (Bußgeldkatalog)",
     "allViolations": "All violations",
     "colDate": "Date",
     "colDriver": "Driver",
     "colVehicle": "Vehicle",
     "colViolation": "Violation",
+    "colParty": "Liability",
+    "colFine": "Fine",
     "colSeverity": "Severity",
     "codePrefix": "EU 561 · {code}",
     "severityTooltip": "EU 561 breaches are graded into four levels: minor (MI), serious (SI), very serious (VSI) and most serious (MSI).",
@@ -429,8 +433,21 @@
       "byType": "By violation type",
       "byDriver": "By driver",
       "byVehicle": "By vehicle",
+      "byParty": "Fines by liability",
+      "byPartyTooltip": "Total guide-value fines per liable party (driver / operator).",
       "noneYet": "No violations recorded yet.",
       "footnote": "Top 8 · bars stacked by severity, length relative to the highest."
+    },
+    "category": {
+      "DAILY_DRIVING": "Daily driving time",
+      "BREAK": "Driving break",
+      "DAILY_REST": "Daily rest",
+      "WEEKLY_DRIVING": "Weekly driving time"
+    },
+    "party": {
+      "DRIVER": "Driver",
+      "COMPANY": "Operator",
+      "WORKING_TIME": "Working time (§21a)"
     },
     "code": {
       "art6-1": "Daily driving time exceeded",
@@ -458,11 +475,11 @@
     "readOnlyNote": "These details are read-only in test access.",
     "dataManagement": "Data management",
     "dataResetTitle": "Reset imported data",
-    "dataResetDescription": "Deletes all imported trips, vehicles, drivers and deadlines for this company. The company, your sign-in and the demo violations are kept — ideal for resetting the app fresh for a demo.",
+    "dataResetDescription": "Deletes all imported trips, vehicles, drivers, deadlines and the violations computed from them for this company. The company and your sign-in are kept — ideal for resetting the app fresh for a demo.",
     "dataResetButton": "Reset data",
-    "dataResetTooltip": "Removes all data generated from uploads so you can present from a clean slate. The demo violations are kept.",
+    "dataResetTooltip": "Removes all data generated from uploads, including computed violations, so you can present from a clean slate.",
     "dataResetConfirmTitle": "Delete all imported data?",
-    "dataResetConfirmBody": "This removes all trips, vehicles, drivers and deadlines. The demo violations are kept. It cannot be undone.",
+    "dataResetConfirmBody": "This removes all trips, vehicles, drivers, deadlines and computed violations. It cannot be undone.",
     "dataResetConfirm": "Delete permanently",
     "dataResetCancel": "Cancel",
     "dataResetBusy": "Deleting…",

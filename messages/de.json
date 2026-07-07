@@ -398,8 +398,8 @@
     }
   },
   "violations": {
-    "tooltip": "Erkannte Verstöße gegen die EU-Verordnung 561 nach Schwere kategorisiert.",
-    "demoBanner": "Demo-Daten: Diese Verstöße dienen nur zur Veranschaulichung und werden nicht aus den Fahrten berechnet.",
+    "tooltip": "Aus den Fahrten abgeleitete Verstöße gegen die EU-Verordnung 561, nach Schwere kategorisiert. Näherungsverfahren – siehe Hinweis auf der Seite.",
+    "methodologyBanner": "Näherung: Verstöße werden aus Geschwindigkeitsepisoden abgeleitet (Fahrt = Episode, Ruhe = Lücke) – detaillierte Aktivitätsdaten (Lenken/Ruhe/Arbeit) werden noch nicht dekodiert. Bußgelder folgen dem bundeseinheitlichen Bußgeldkatalog als Richtwert.",
     "emptyTitle": "Keine Verstöße erfasst",
     "emptyDescription": "Hier erscheinen erkannte Verstöße gegen die EU-Verordnung 561.",
     "tileViolations": "Verstöße",
@@ -410,11 +410,15 @@
     "tileDriversSub": "mit Verstößen",
     "tileVehicles": "Betroffene Fahrzeuge",
     "tileVehiclesSub": "mit Verstößen",
+    "tileFines": "Bußgelder gesamt",
+    "tileFinesSub": "Richtwert (Bußgeldkatalog)",
     "allViolations": "Alle Verstöße",
     "colDate": "Datum",
     "colDriver": "Fahrer",
     "colVehicle": "Fahrzeug",
     "colViolation": "Verstoß",
+    "colParty": "Haftung",
+    "colFine": "Bußgeld",
     "colSeverity": "Schwere",
     "codePrefix": "EU 561 · {code}",
     "severityTooltip": "EU-561-Verstöße werden in vier Stufen eingeordnet: geringfügig (MI), schwerwiegend (SI), sehr schwerwiegend (VSI) und schwerst (MSI).",
@@ -429,8 +433,21 @@
       "byType": "Nach Verstoßart",
       "byDriver": "Nach Fahrer",
       "byVehicle": "Nach Fahrzeug",
+      "byParty": "Bußgelder nach Haftung",
+      "byPartyTooltip": "Summe der Richtwert-Bußgelder je haftender Partei (Fahrer / Unternehmer).",
       "noneYet": "Noch keine Verstöße erfasst.",
       "footnote": "Top 8 · Balken nach Schwere gestapelt, Länge relativ zum Höchstwert."
+    },
+    "category": {
+      "DAILY_DRIVING": "Tägliche Lenkzeit",
+      "BREAK": "Lenkzeitunterbrechung",
+      "DAILY_REST": "Tägliche Ruhezeit",
+      "WEEKLY_DRIVING": "Wöchentliche Lenkzeit"
+    },
+    "party": {
+      "DRIVER": "Fahrer",
+      "COMPANY": "Unternehmer",
+      "WORKING_TIME": "Arbeitszeit (§21a)"
     },
     "code": {
       "art6-1": "Überschreitung der täglichen Lenkzeit",
@@ -458,11 +475,11 @@
     "readOnlyNote": "Diese Angaben sind im Testzugang schreibgeschützt.",
     "dataManagement": "Datenverwaltung",
     "dataResetTitle": "Eingelesene Daten zurücksetzen",
-    "dataResetDescription": "Löscht alle eingelesenen Fahrten, Fahrzeuge, Fahrer und Fristen dieses Unternehmens. Unternehmen, Anmeldung und die Demo-Verstöße bleiben erhalten — ideal, um die App für eine Vorführung frisch aufzusetzen.",
+    "dataResetDescription": "Löscht alle eingelesenen Fahrten, Fahrzeuge, Fahrer, Fristen und die daraus berechneten Verstöße dieses Unternehmens. Unternehmen und Anmeldung bleiben erhalten — ideal, um die App für eine Vorführung frisch aufzusetzen.",
     "dataResetButton": "Daten zurücksetzen",
-    "dataResetTooltip": "Entfernt alle aus Uploads erzeugten Daten, damit Sie mit einem leeren Stand vorführen können. Die Demo-Verstöße bleiben erhalten.",
+    "dataResetTooltip": "Entfernt alle aus Uploads erzeugten Daten samt berechneter Verstöße, damit Sie mit einem leeren Stand vorführen können.",
     "dataResetConfirmTitle": "Alle eingelesenen Daten löschen?",
-    "dataResetConfirmBody": "Diese Aktion entfernt alle Fahrten, Fahrzeuge, Fahrer und Fristen. Die Demo-Verstöße bleiben erhalten. Das lässt sich nicht rückgängig machen.",
+    "dataResetConfirmBody": "Diese Aktion entfernt alle Fahrten, Fahrzeuge, Fahrer, Fristen und berechneten Verstöße. Das lässt sich nicht rückgängig machen.",
     "dataResetConfirm": "Endgültig löschen",
     "dataResetCancel": "Abbrechen",
     "dataResetBusy": "Wird gelöscht…",

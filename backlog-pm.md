@@ -51,38 +51,56 @@ What's needed (once credentials are provided):
 
 ## 3. Real EU 561 violation engine
 
-**Status:** Open · **Priority:** Medium
+**Status:** Done (approximation engine; Path A) · **Priority:** Medium
 
-The Violations screen currently shows **mocked** data (see `lib/violations/mock.ts`),
-flagged in-app by a "Demo-Daten" banner. Replace it with a real driving- and
-rest-time analysis engine that derives violations from parsed `.ddd` activity.
+The Violations screen showed **mocked** data behind a "Demo-Daten" banner. It now
+runs a **real rule engine** that derives violations from the parsed driving
+sessions. The mock path (`lib/violations/mock.ts`, `db:seed-violations`) is gone.
 
-**Note (visualisation done):** the Violations screen was brought to life on top of
-the mock data — `seedMockViolations` now generates ~150 demo violations across the
-whole mock fleet (power-law repeat offenders, recency-biased dates over 12 weeks,
-code→severity correlation), and `app/(app)/violations/` renders a real dashboard:
-KPI tiles, a weekly *violations-over-time* stacked-severity trend, a severity
-donut, a by-violation-type breakdown, and top-offender rankings for drivers and
-vehicles (all server-rendered SVG/CSS, `SeverityCharts.tsx`). This is still demo
-data behind the banner — the rule engine below is what makes it real.
+**Scope decision (recorded):** EU 561 is legally defined over the driver card's
+minute-resolution *activity* records (DRIVING/OTHER_WORK/AVAILABILITY/REST), which
+are **not decoded** (item 7 stopped at anchor extraction; the ASN.1 activity decode
+was declined). Rather than block on that, we shipped **Path A — a speed-episode
+approximation**: DRIVE = a speed episode, REST = the gap between episodes. The
+engine is **decoupled behind a normalised interval abstraction** so that if the
+activity decoder ever lands, only the *feeder* changes — `rules.ts` and its tests
+do not. (Path B, decoding the VU Activities TREP first, was considered and deferred.)
 
-What's needed:
-- Implement the EU 561 rule set (daily/weekly driving limits, break and rest
-  requirements) over the parsed session/activity data.
-- Persist real `Violation` rows (drop the `isMock` path) and remove the demo banner.
-- Add Vitest coverage against the fixtures, mirroring the parser/deadline test gate.
-- Extend the `Violation` model with three fields surfaced by a competitor tool we
-  reviewed (see item 13 for the report that consumes them):
-  - **Fine amount in EUR**, looked up from the public, bundeseinheitlicher
-    Bußgeldkatalog for driving/rest-time and working-time infringements. This is
-    regulatory reference data (fixed by law), not company bookkeeping, so it's
-    still in-scope for a compliance tool.
-  - **Liable party**: driver personally / company (Halter) / a separate
-    working-time bucket (§21a ArbZG covers "Arbeitszeit von über 6 Stunden ohne
-    gültige Pause" style violations, distinct from EU 561 driving-time rules).
-  - **Human violation-type category**, distinct from the raw EU 561 article code
-    (e.g. "Lenkzeit überschritten ohne gültige Pause") — the code stays as the
-    legal citation, the category is what drives grouped charts.
+**Shipped** (`lib/violations/engine/` — `feeder.ts`, `rules.ts`, `fines.ts`,
+`types.ts`, `index.ts`; `lib/violations/recompute.ts`; `prisma/compute-violations.ts`
+→ `pnpm db:compute-violations`):
+- **Four rules** over the interval timeline: Art. 6(1) daily driving > 10h,
+  Art. 7 continuous driving > 4.5h without a ≥45-min break, Art. 8(2) daily rest
+  < 9h, Art. 6(3) weekly driving > 56h. **Real severity bands** (Reg (EU) 2016/403),
+  not random. Only clear breaches flag (the 10h-twice/week and 9h-thrice/week
+  extensions stay unflagged) to keep false positives low.
+- **Real `Violation` rows** (`isMock=false`); `resetCompanyData` now wipes all
+  (derived) violations, and the demo banner became an honest **methodology note**.
+- **All three extra fields** (item 13's data dependency — now satisfied):
+  - **`fineEur`** — from the bundeseinheitlicher Bußgeldkatalog (2026): driving
+    overrun 30→60 €/½h (operator 3×, tiered at 2h), break 30 €/15 min, rest
+    30→60 €/h. `lib/violations/engine/fines.ts`.
+  - **`liableParty`** (`LiableParty` enum DRIVER/COMPANY/WORKING_TIME) — single-
+    attribution simplification along a defensible line: driving-TIME overruns
+    (daily/weekly) → operator (Halterverantwortung), break/rest → driver.
+    WORKING_TIME (§21a ArbZG) is reserved (needs other-work data we don't decode).
+  - **`category`** (stable key, localised) — DAILY_DRIVING/BREAK/DAILY_REST/
+    WEEKLY_DRIVING; drives the by-type chart, distinct from the article `code`.
+- **Dashboard** gained a total-fines KPI, a category-grouped by-type chart, and a
+  **fines-by-liable-party** chart. Table/cards show the fine + party + the measured
+  magnitude ("10:47 h / max 10:00 h"). DE + EN, desktop + mobile — verified.
+- **36 new Vitest** cases (feeder overlap/gap/coverage-edge, each rule at its
+  boundaries, the fine table). `pnpm test` = 66/66.
+
+**Honest approximation caveats** (surfaced in the in-app methodology banner):
+speed-0 inside an episode can't be split driving-vs-other-work; a gap can be a real
+rest OR a card-pull / switch to an un-downloaded vehicle / the coverage edge (so
+edge gaps aren't treated as rests); attribution is per-VU (driving in un-downloaded
+vehicles is invisible — the engine under-counts rather than inventing driving); the
+15+30 split break isn't reconstructed. On the mock fleet, overlapping synthetic
+sessions merge into long continuous runs, so BREAK dominates — a data artifact, not
+an engine flaw. **Follow-up (Path B):** decode the VU Activities TREP and swap the
+feeder for a regulation-exact result; the rule engine stays unchanged.
 
 ---
 
@@ -292,7 +310,7 @@ reuses already-computed deadline data — low effort, optional polish once items
 
 ## 13. Weekly violation summary report (PDF export)
 
-**Status:** Open (depends on item 3's fine/party/category fields) · **Priority:** Low–Medium
+**Status:** Open (item 3's fine/party/category fields now exist — data dependency satisfied) · **Priority:** Low–Medium
 
 A competitor "Mitarbeiterreport" PDF we reviewed aggregates violations per ISO
 week: headcount + driving-hours trend, a fines-over-time line chart split by
