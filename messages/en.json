@@ -162,6 +162,7 @@
     "dueOn": "due {date}",
     "charts": {
       "compliance": "Deadline compliance",
+      "complianceTooltip": "Share of all statutory deadlines by status: met, due soon, overdue, or incomplete (missing base data).",
       "fulfilled": "Met",
       "dueSoon": "Due soon",
       "incomplete": "Incomplete",
@@ -169,10 +170,12 @@
       "deadlines": "Deadlines",
       "complianceTotal": "Deadline compliance: {total} deadlines total",
       "tripsPerWeekday": "Trips per weekday",
+      "tripsPerWeekdayTooltip": "Recorded trips grouped by day of the week, across all imported data.",
       "avgPerDay": "Avg {avg} / day",
       "tripsValue": "{count} trips",
       "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
       "nextCardDeadline": "Next card deadline",
+      "nextCardDeadlineTooltip": "The soonest upcoming driver-card download deadline across the whole fleet.",
       "noCardDeadline": "No upcoming driver-card deadline.",
       "deadlinesStartHint": "Deadlines start once a driver card has been imported."
     }
@@ -262,6 +265,7 @@
     "colStatus": "Status",
     "colOpen": "Open",
     "detail": {
+      "tooltip": "A single trip: summary, the full speed history, and any overspeed segments.",
       "backToAll": "All trips",
       "duplicateBanner": "This file was flagged as a possible duplicate — an overlapping period was already imported.",
       "hasOverspeed": "Overspeed",
@@ -277,8 +281,10 @@
       "statSamples": "Samples",
       "samplesValue": "{count} s",
       "speedChart": "Speed history",
+      "speedChartTooltip": "Recorded speed over the trip (1 sample/second). The dashed line marks the limit; seconds above it are drawn in red. Drag the handles below to zoom in.",
       "speedChartNote": "1 sample/second · source: {source}",
       "overspeedHeading": "Overspeeds",
+      "overspeedTooltip": "Each row is a continuous run where the recorded speed stayed above the limit, with its time, duration and peak.",
       "runDuration": "Duration {duration}",
       "runOverLimit": "+{delta} over limit"
     }
@@ -323,6 +329,7 @@
     "tripCount": "{count, plural, one {# trip} other {# trips}}",
     "calibrationPrefix": "§57b:",
     "detail": {
+      "tooltip": "Vehicle profile: master data, §57b and download deadlines, recent trips and mass-storage downloads.",
       "backToAll": "All vehicles",
       "noManufacturer": "Manufacturer unknown",
       "operator": "Operator",
@@ -369,6 +376,7 @@
     "noCard": "No card",
     "tripCount": "{count, plural, one {# trip} other {# trips}}",
     "detail": {
+      "tooltip": "Driver profile: master data, statutory deadlines, recent trips and imported card downloads.",
       "backToAll": "All drivers",
       "statCardNumber": "Card number",
       "statCardExpiry": "Card expiry",
@@ -431,8 +439,11 @@
       "severityTotal": "{total} violations in total",
       "violationsLabel": "Violations",
       "byType": "By violation type",
+      "byTypeTooltip": "Violations grouped by EU 561 category (daily driving, break, daily rest, weekly driving), stacked by severity.",
       "byDriver": "By driver",
+      "byDriverTooltip": "The eight drivers with the most violations; each bar is stacked by severity.",
       "byVehicle": "By vehicle",
+      "byVehicleTooltip": "The eight vehicles with the most violations. Aggregate daily/weekly breaches with no single vehicle are excluded.",
       "byParty": "Fines by liability",
       "byPartyTooltip": "Total guide-value fines per liable party (driver / operator).",
       "noneYet": "No violations recorded yet.",

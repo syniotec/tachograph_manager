@@ -197,12 +197,14 @@ export async function ViolationsOverTime({
 // ── Generic stacked-severity bars (by type · top drivers · top vehicles) ────
 export async function SeverityBars({
   title,
+  tooltip,
   bars,
   footnote,
   emptyLabel,
   className,
 }: {
   title: string;
+  tooltip?: string;
   bars: SeverityBar[];
   footnote?: string;
   emptyLabel?: string;
@@ -212,7 +214,14 @@ export async function SeverityBars({
 
   return (
     <section className={cn("rounded-xl border border-border bg-background p-4", className)}>
-      <h2 className="mb-3 text-sm font-semibold">{title}</h2>
+      {tooltip ? (
+        <div className="mb-3 flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold">{title}</h2>
+          <InfoTooltip text={tooltip} />
+        </div>
+      ) : (
+        <h2 className="mb-3 text-sm font-semibold">{title}</h2>
+      )}
       {bars.length === 0 ? (
         <p className="py-6 text-center text-xs text-muted-foreground">{emptyLabel}</p>
       ) : (

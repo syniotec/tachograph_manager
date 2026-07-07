@@ -1,6 +1,7 @@
 import type { DeadlineStatus } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
 import { StatusChip, deadlineStatusToVariant } from "@/components/domain/StatusChip";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { formatDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n/config";
 
@@ -51,7 +52,10 @@ export async function DeadlineDonut({
 
   return (
     <section className="rounded-xl border border-border bg-background p-4 lg:col-span-4">
-      <h2 className="mb-2 text-sm font-semibold">{t("dashboard.charts.compliance")}</h2>
+      <div className="mb-2 flex items-center gap-1.5">
+        <h2 className="text-sm font-semibold">{t("dashboard.charts.compliance")}</h2>
+        <InfoTooltip text={t("dashboard.charts.complianceTooltip")} />
+      </div>
       <div className="flex items-center gap-4">
         <div className="relative shrink-0">
           <svg
@@ -123,7 +127,10 @@ export async function WeekdayBars({ counts }: { counts: number[] }) {
   return (
     <section className="rounded-xl border border-border bg-background p-4 lg:col-span-5">
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold">{t("dashboard.charts.tripsPerWeekday")}</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-sm font-semibold">{t("dashboard.charts.tripsPerWeekday")}</h2>
+          <InfoTooltip text={t("dashboard.charts.tripsPerWeekdayTooltip")} />
+        </div>
         <span className="text-2xs text-muted-foreground">
           {t("dashboard.charts.avgPerDay", { avg })}
         </span>
@@ -172,7 +179,10 @@ export async function NextCardDeadline({ info }: { info: NextCardDeadlineInfo | 
   const t = await getTranslations();
   return (
     <section className="flex flex-col rounded-xl border border-border bg-background p-4 lg:col-span-3">
-      <h2 className="mb-2 text-sm font-semibold">{t("dashboard.charts.nextCardDeadline")}</h2>
+      <div className="mb-2 flex items-center gap-1.5">
+        <h2 className="text-sm font-semibold">{t("dashboard.charts.nextCardDeadline")}</h2>
+        <InfoTooltip text={t("dashboard.charts.nextCardDeadlineTooltip")} />
+      </div>
       {info ? (
         <div className="flex flex-1 flex-col justify-center gap-1">
           <span className="text-2xl font-semibold tabular-nums">{formatDate(info.dueAt)}</span>

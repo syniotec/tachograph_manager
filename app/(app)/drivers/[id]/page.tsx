@@ -44,7 +44,11 @@ export default async function DriverDetailPage({
 
   return (
     <>
-      <AppHeader title={title} breadcrumb={[{ label: t("nav.drivers") }, { label: title }]} />
+      <AppHeader
+        title={title}
+        tooltip={t("drivers.detail.tooltip")}
+        breadcrumb={[{ label: t("nav.drivers") }, { label: title }]}
+      />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
         <div className="mx-auto flex max-w-5xl flex-col gap-4">
           <Link

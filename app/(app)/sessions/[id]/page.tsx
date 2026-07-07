@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { StatusChip } from "@/components/domain/StatusChip";
 import { SpeedChart } from "@/components/charts/SpeedChart";
 import { AppHeader } from "@/components/shell/AppHeader";
+import { InfoTooltip } from "@/components/ui/info-tooltip";
 import { getSessionCompanyId } from "@/lib/auth/session";
 import { OVERSPEED_KMH } from "@/lib/ddd/types";
 import { formatDate, formatDuration, formatTime, formatTimeSec } from "@/lib/format";
@@ -72,6 +73,7 @@ export default async function SessionDetailPage({
     <>
       <AppHeader
         title={title}
+        tooltip={t("sessions.detail.tooltip")}
         breadcrumb={[{ label: t("nav.sessions") }, { label: title }]}
       />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
@@ -155,9 +157,12 @@ export default async function SessionDetailPage({
           {/* Speed curve */}
           <div className="rounded-lg border border-border bg-background p-4">
             <div className="mb-3 flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-              <h2 className="shrink-0 text-sm font-semibold text-foreground">
-                {t("sessions.detail.speedChart")}
-              </h2>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <h2 className="text-sm font-semibold text-foreground">
+                  {t("sessions.detail.speedChart")}
+                </h2>
+                <InfoTooltip text={t("sessions.detail.speedChartTooltip")} />
+              </div>
               <span className="min-w-0 truncate text-2xs text-muted-foreground">
                 {t("sessions.detail.speedChartNote", { source: s.source.originalName })}
               </span>
@@ -174,6 +179,7 @@ export default async function SessionDetailPage({
                 <h2 className="text-sm font-semibold text-foreground">
                   {t("sessions.detail.overspeedHeading")}
                 </h2>
+                <InfoTooltip text={t("sessions.detail.overspeedTooltip")} />
               </div>
               <ul className="divide-y divide-border">
                 {runs.map((r) => {

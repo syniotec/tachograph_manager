@@ -224,19 +224,25 @@ export default async function ViolationsPage() {
               {/* Severity mix + violation-type breakdown */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <SeverityDonut counts={summary.severityCounts} />
-                <SeverityBars title={t("violations.charts.byType")} bars={summary.typeBars} />
+                <SeverityBars
+                  title={t("violations.charts.byType")}
+                  tooltip={t("violations.charts.byTypeTooltip")}
+                  bars={summary.typeBars}
+                />
               </div>
 
               {/* Top offenders: drivers + vehicles */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <SeverityBars
                   title={t("violations.charts.byDriver")}
+                  tooltip={t("violations.charts.byDriverTooltip")}
                   bars={summary.driverBars}
                   footnote={t("violations.charts.footnote")}
                   emptyLabel={t("violations.charts.noneYet")}
                 />
                 <SeverityBars
                   title={t("violations.charts.byVehicle")}
+                  tooltip={t("violations.charts.byVehicleTooltip")}
                   bars={summary.vehicleBars}
                   footnote={t("violations.charts.footnote")}
                   emptyLabel={t("violations.charts.noneYet")}

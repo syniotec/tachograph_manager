@@ -162,6 +162,7 @@
     "dueOn": "fällig {date}",
     "charts": {
       "compliance": "Fristen-Erfüllung",
+      "complianceTooltip": "Anteil aller gesetzlichen Fristen nach Status: erfüllt, bald fällig, überfällig oder unvollständig (fehlende Basisdaten).",
       "fulfilled": "Erfüllt",
       "dueSoon": "Bald fällig",
       "incomplete": "Unvollständig",
@@ -169,10 +170,12 @@
       "deadlines": "Fristen",
       "complianceTotal": "Fristen-Erfüllung: {total} Fristen insgesamt",
       "tripsPerWeekday": "Fahrten je Wochentag",
+      "tripsPerWeekdayTooltip": "Erfasste Fahrten nach Wochentag, über alle eingelesenen Daten.",
       "avgPerDay": "Ø {avg} / Tag",
       "tripsValue": "{count} Fahrten",
       "weekdays": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
       "nextCardDeadline": "Nächste Kartenfrist",
+      "nextCardDeadlineTooltip": "Die nächste anstehende Frist für einen Fahrerkarten-Download über die gesamte Flotte.",
       "noCardDeadline": "Keine anstehende Fahrerkarten-Frist.",
       "deadlinesStartHint": "Fristen starten, sobald eine Fahrerkarte eingelesen wurde."
     }
@@ -262,6 +265,7 @@
     "colStatus": "Status",
     "colOpen": "Öffnen",
     "detail": {
+      "tooltip": "Eine einzelne Fahrt: Zusammenfassung, vollständiger Geschwindigkeitsverlauf und etwaige Überschreitungen.",
       "backToAll": "Alle Fahrten",
       "duplicateBanner": "Diese Datei wurde als mögliches Duplikat markiert — ein überlappender Zeitraum wurde bereits importiert.",
       "hasOverspeed": "Überschreitung",
@@ -277,8 +281,10 @@
       "statSamples": "Messwerte",
       "samplesValue": "{count} s",
       "speedChart": "Geschwindigkeitsverlauf",
+      "speedChartTooltip": "Aufgezeichnete Geschwindigkeit über die Fahrt (1 Messwert/Sekunde). Die gestrichelte Linie markiert das Limit; Sekunden darüber sind rot gezeichnet. Ziehen Sie die Griffe unten, um hineinzuzoomen.",
       "speedChartNote": "1 Messwert/Sekunde · Quelle: {source}",
       "overspeedHeading": "Überschreitungen",
+      "overspeedTooltip": "Jede Zeile ist ein zusammenhängender Abschnitt, in dem die aufgezeichnete Geschwindigkeit über dem Limit lag – mit Zeit, Dauer und Spitzenwert.",
       "runDuration": "Dauer {duration}",
       "runOverLimit": "+{delta} über Limit"
     }
@@ -323,6 +329,7 @@
     "tripCount": "{count, plural, one {# Fahrt} other {# Fahrten}}",
     "calibrationPrefix": "§57b:",
     "detail": {
+      "tooltip": "Fahrzeugprofil: Stammdaten, §57b- und Download-Fristen, letzte Fahrten und Massenspeicher-Downloads.",
       "backToAll": "Alle Fahrzeuge",
       "noManufacturer": "Hersteller unbekannt",
       "operator": "Betreiber",
@@ -369,6 +376,7 @@
     "noCard": "Keine Karte",
     "tripCount": "{count, plural, one {# Fahrt} other {# Fahrten}}",
     "detail": {
+      "tooltip": "Fahrerprofil: Stammdaten, gesetzliche Fristen, letzte Fahrten und eingelesene Kartendownloads.",
       "backToAll": "Alle Fahrer",
       "statCardNumber": "Kartennummer",
       "statCardExpiry": "Ablauf Fahrerkarte",
@@ -431,8 +439,11 @@
       "severityTotal": "{total} Verstöße insgesamt",
       "violationsLabel": "Verstöße",
       "byType": "Nach Verstoßart",
+      "byTypeTooltip": "Verstöße nach EU-561-Kategorie (tägliche Lenkzeit, Lenkzeitunterbrechung, tägliche Ruhezeit, wöchentliche Lenkzeit), nach Schwere gestapelt.",
       "byDriver": "Nach Fahrer",
+      "byDriverTooltip": "Die acht Fahrer mit den meisten Verstößen; jeder Balken ist nach Schwere gestapelt.",
       "byVehicle": "Nach Fahrzeug",
+      "byVehicleTooltip": "Die acht Fahrzeuge mit den meisten Verstößen. Aggregierte Tages-/Wochenverstöße ohne einzelnes Fahrzeug sind ausgenommen.",
       "byParty": "Bußgelder nach Haftung",
       "byPartyTooltip": "Summe der Richtwert-Bußgelder je haftender Partei (Fahrer / Unternehmer).",
       "noneYet": "Noch keine Verstöße erfasst.",
