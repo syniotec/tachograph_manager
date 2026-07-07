@@ -25,7 +25,7 @@ export default async function SessionsPage() {
     <>
       <AppHeader title={t("nav.sessions")} tooltip={t("sessions.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
-        <div className="mx-auto w-full max-w-5xl">
+        <div className="mx-auto w-full max-w-[110rem]">
           {sessions.length === 0 ? (
             <EmptyState
               icon={Route}

@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/db/prisma";
 
 // One row in the sessions list. Deliberately omits speedData: the blob is never
-// loaded for lists/summaries — only the per-session detail view reads it.
+// loaded for lists/summaries — only the per-session detail view reads it. All
+// other scalar/identity fields are carried so the dense table view (item 6) can
+// give every attribute its own column without a second query.
 export interface SessionListItem {
   id: string;
   startedAt: Date;
@@ -13,11 +15,19 @@ export interface SessionListItem {
   hasOverspeed: boolean;
   /** Source file overlaps another in time → this session may be a re-import. */
   isProbableDuplicate: boolean;
-  vehicle: { registration: string | null; vuSerial: string | null } | null;
+  /** Original filename of the .ddd download this session was decoded from. */
+  sourceName: string;
+  vehicle: {
+    registration: string | null;
+    vuSerial: string | null;
+    vin: string | null;
+    manufacturer: string | null;
+  } | null;
   driver: {
     firstName: string | null;
     lastName: string | null;
     isStub: boolean;
+    cardNumber: string | null;
   } | null;
 }
 
@@ -43,27 +53,28 @@ export async function listSessions(
       maxSpeedKmh: true,
       avgSpeedKmh: true,
       hasOverspeed: true,
-      vehicle: { select: { registration: true, vuSerial: true } },
-      driver: { select: { firstName: true, lastName: true, isStub: true } },
-      // The duplicate signal lives on the source file; flatten it onto the row so
-      // the list can flag overlapping imports without a second query.
-      tachoFile: { select: { isProbableDuplicate: true } },
+      vehicle: {
+        select: { registration: true, vuSerial: true, vin: true, manufacturer: true },
+      },
+      driver: {
+        select: { firstName: true, lastName: true, isStub: true, cardNumber: true },
+      },
+      // The duplicate signal + source filename live on the source file; flatten
+      // them onto the row so the list needs no second query.
+      tachoFile: { select: { isProbableDuplicate: true, originalName: true } },
     },
   });
 
   return rows.map(({ tachoFile, ...rest }) => ({
     ...rest,
     isProbableDuplicate: tachoFile.isProbableDuplicate,
+    sourceName: tachoFile.originalName,
   }));
 }
 
 export interface SessionDetail extends SessionListItem {
   /** Decoded km/h samples, one per second (length === sampleCount * 60). */
   speed: number[];
-  vehicle:
-    | (SessionListItem["vehicle"] & { vin: string | null; manufacturer: string | null })
-    | null;
-  driver: (SessionListItem["driver"] & { cardNumber: string | null }) | null;
   source: {
     originalName: string;
     isProbableDuplicate: boolean;
@@ -125,6 +136,7 @@ export async function getSessionDetail(
     ...rest,
     speed: Array.from(speedData),
     isProbableDuplicate: tachoFile.isProbableDuplicate,
+    sourceName: tachoFile.originalName,
     source: {
       originalName: tachoFile.originalName,
       isProbableDuplicate: tachoFile.isProbableDuplicate,

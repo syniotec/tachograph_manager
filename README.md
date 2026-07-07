@@ -5,17 +5,18 @@ A compliance dashboard for a German haulage company: it ingests raw tachograph
 overspeed events and EU 561 violations, and tracks the recurring legal deadlines
 (driver-card download, vehicle mass-storage download, §57b calibration).
 
-The UI is German-only. Authentication is provided by Supabase; when Supabase
-env vars are left at their placeholder values the auth guard goes inert and the
-app renders as an `ADMIN` of the pilot tenant — which is what makes local and
-Docker runs work without any Supabase project.
+The UI is bilingual (German + English, German default) with an in-app language
+switcher. Authentication is provided by Supabase; when Supabase env vars are left
+at their placeholder values the auth guard goes inert and the app renders as an
+`ADMIN` of the pilot tenant — which is what makes local and Docker runs work
+without any Supabase project.
 
 ## Tech stack
 
 - **Next.js 16** (App Router) + **React 19**, TypeScript (strict)
 - **Prisma** + **PostgreSQL**
 - **Tailwind CSS v4**, **Base UI**, **lucide-react**, **recharts**
-- **next-intl** (German), **Vitest**
+- **next-intl** (German + English), **Vitest**
 - **pnpm** (pinned via `packageManager`)
 
 ## Prerequisites
@@ -35,9 +36,10 @@ cp .env.example .env          # compose references env_file: .env, so it must ex
 docker compose up -d          # starts Postgres (host port 55432) + the app on :3000
 
 # The container does NOT auto-migrate/seed — run these once:
-docker compose exec app pnpm db:migrate          # apply migrations (auto-seeds company + admin)
-docker compose exec app pnpm db:ingest-fixtures  # load the two real .ddd downloads
-docker compose exec app pnpm db:compute-violations  # derive EU 561 violations from the sessions
+docker compose exec app pnpm db:migrate           # apply migrations (auto-seeds company + admin)
+docker compose exec app pnpm db:ingest-fixtures   # load the two real .ddd downloads
+docker compose exec app pnpm db:seed-mock-fleet   # OPTIONAL: add a demo fleet so every screen is populated
+docker compose exec app pnpm db:compute-violations  # derive EU 561 violations (run LAST — needs sessions)
 ```
 
 Then open <http://localhost:3000>. The Supabase keys in `.env` can stay as
@@ -54,7 +56,8 @@ cp .env.example .env          # set DATABASE_URL / DIRECT_URL to your Postgres
 pnpm db:generate              # generate the Prisma client
 pnpm db:migrate               # apply migrations (auto-seeds company + admin)
 pnpm db:ingest-fixtures       # load the two real .ddd downloads
-pnpm db:compute-violations    # derive EU 561 violations from the sessions
+pnpm db:seed-mock-fleet       # OPTIONAL: add a demo fleet so every screen is populated
+pnpm db:compute-violations    # derive EU 561 violations (run LAST — needs sessions)
 
 pnpm dev                      # http://localhost:3000
 ```
@@ -92,7 +95,8 @@ All seed scripts target the pilot tenant (company `1`) and are idempotent.
 | `pnpm db:migrate` | Apply migrations (`prisma migrate dev`, auto-runs `db:seed`) |
 | `pnpm db:seed` | Seed the company + admin user |
 | `pnpm db:ingest-fixtures` | Ingest the two committed `.ddd` downloads → sessions, vehicles, drivers, deadlines (the later file flags as a probable duplicate) |
-| `pnpm db:compute-violations` | Derive real EU 561 violations from driving sessions via the rule engine (run after sessions exist) |
+| `pnpm db:seed-mock-fleet` | Optional: add a synthetic demo fleet (extra vehicles, drivers, sessions, deadlines) so every screen is well populated |
+| `pnpm db:compute-violations` | Derive real EU 561 violations from driving sessions via the rule engine (run **last**, after all sessions exist) |
 
 ## Common scripts
 

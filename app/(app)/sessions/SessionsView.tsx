@@ -3,6 +3,7 @@
 import { Calendar, ChevronRight, Copy, Search, Truck, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/EmptyState";
 import { StatusChip } from "@/components/domain/StatusChip";
@@ -15,13 +16,13 @@ import { driverLabel, vehicleLabel } from "@/lib/sessions/labels";
 import type { SessionListItem } from "@/lib/sessions/queries";
 import { cn } from "@/lib/utils";
 
-const ROW =
-  "grid grid-cols-[6.5rem_5.5rem_minmax(8rem,1fr)_8.5rem_6rem_4.5rem_4.5rem_8.5rem_2rem] items-center gap-3 px-4";
-
 type StatusFilter = "all" | "overspeed" | "ok";
 type DateRange = "all" | "7" | "30";
 
 const DATE_RANGE_DAYS: Record<Exclude<DateRange, "all">, number> = { "7": 7, "30": 30 };
+
+const DASH = "—";
+const dash = (v: string | null | undefined): string => (v && v.trim() ? v : DASH);
 
 function StubBadge({ t }: { t: Translate }) {
   return (
@@ -57,6 +58,22 @@ function StatusCell({ session, t }: { session: SessionListItem; t: Translate }) 
   );
 }
 
+// One header/body column. `group` marks the first column of a header band, which
+// gets the vertical group divider; `align` drives numeric right-alignment.
+type Align = "left" | "right";
+
+// A single "label: value" pair in the mobile card's secondary grid.
+function MetaField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-0.5">
+      <span className="text-2xs tracking-wide text-muted-foreground uppercase">{label}</span>
+      <span className="truncate tabular-nums" title={value}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
 export function SessionsView({
   sessions,
   nowMs,
@@ -65,6 +82,7 @@ export function SessionsView({
   nowMs: number;
 }) {
   const t = useTranslations();
+  const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [vehicleFilter, setVehicleFilter] = useState<string>("all");
   const [dateRange, setDateRange] = useState<DateRange>("all");
@@ -75,7 +93,7 @@ export function SessionsView({
     const set = new Set<string>();
     for (const s of sessions) {
       const label = vehicleLabel(s.vehicle);
-      if (label !== "—") set.add(label);
+      if (label !== DASH) set.add(label);
     }
     return [...set].sort((a, b) => a.localeCompare(b, "de"));
   }, [sessions]);
@@ -99,7 +117,19 @@ export function SessionsView({
       if (vehicleFilter !== "all" && vehicleLabel(s.vehicle) !== vehicleFilter) return false;
       if (cutoff !== null && s.startedAt.getTime() < cutoff) return false;
       if (q) {
-        const haystack = `${vehicleLabel(s.vehicle)} ${driverLabel(s.driver)}`.toLowerCase();
+        // Search spans every text-bearing column so the dense table stays findable.
+        const haystack = [
+          vehicleLabel(s.vehicle),
+          driverLabel(s.driver),
+          s.vehicle?.manufacturer,
+          s.vehicle?.vin,
+          s.vehicle?.vuSerial,
+          s.driver?.cardNumber,
+          s.sourceName,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
         if (!haystack.includes(q)) return false;
       }
       return true;
@@ -123,6 +153,38 @@ export function SessionsView({
     { key: "overspeed", label: t("sessions.filterOverspeed"), count: counts.overspeed },
     { key: "ok", label: t("sessions.filterOk"), count: counts.ok },
   ];
+
+  // Column model — drives both header tiers and the body so widths never drift.
+  // `group` names the header band a column starts (undefined = continues the band).
+  const columns: {
+    key: string;
+    label: string;
+    align: Align;
+    group?: string;
+  }[] = [
+    { key: "date", label: t("sessions.colDate"), align: "left", group: "groupTrip" },
+    { key: "period", label: t("sessions.colPeriod"), align: "left" },
+    { key: "duration", label: t("sessions.colDuration"), align: "left" },
+    { key: "vehicle", label: t("sessions.colVehicle"), align: "left", group: "groupVehicle" },
+    { key: "manufacturer", label: t("sessions.colManufacturer"), align: "left" },
+    { key: "vin", label: t("sessions.colVin"), align: "left" },
+    { key: "device", label: t("sessions.colDevice"), align: "left" },
+    { key: "driver", label: t("sessions.colDriver"), align: "left", group: "groupDriver" },
+    { key: "card", label: t("sessions.colCard"), align: "left" },
+    { key: "avg", label: t("sessions.colAvg"), align: "right", group: "groupSpeed" },
+    { key: "max", label: t("sessions.colMax"), align: "right" },
+    { key: "samples", label: t("sessions.colSamples"), align: "right" },
+    { key: "status", label: t("sessions.colStatus"), align: "left", group: "groupStatus" },
+    { key: "source", label: t("sessions.colSource"), align: "left", group: "groupSource" },
+    { key: "open", label: t("sessions.colOpen"), align: "right", group: "groupAction" },
+  ];
+
+  // Collapse the per-column groups into contiguous header bands (label + span).
+  const bands: { label: string; span: number }[] = [];
+  for (const col of columns) {
+    if (col.group) bands.push({ label: t(`sessions.${col.group}`), span: 1 });
+    else bands[bands.length - 1].span += 1;
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -239,99 +301,215 @@ export function SessionsView({
         />
       ) : (
         <>
-          {/* Mobile / tablet: stacked cards so no column gets scrolled off-screen */}
+          {/* Mobile / tablet: stacked cards — every column is surfaced (the summary
+              line + a labelled secondary grid) so nothing is lost off the table. */}
           <ul className="flex flex-col gap-2 lg:hidden">
             {filtered.map((s) => (
               <li key={s.id}>
                 <Link
                   href={`/sessions/${s.id}`}
-                  className="flex flex-col gap-1 rounded-lg border border-border bg-background p-3 transition-colors hover:bg-muted/40"
+                  className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 transition-colors hover:bg-muted/40"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="truncate font-medium">{vehicleLabel(s.vehicle)}</span>
-                    <span className="flex shrink-0 flex-col items-end gap-1">
-                      <StatusCell session={s} t={t} />
-                    </span>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="truncate font-medium">{vehicleLabel(s.vehicle)}</span>
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <StatusCell session={s} t={t} />
+                      </span>
+                    </div>
+                    <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                      <span className="truncate">{driverLabel(s.driver)}</span>
+                      {s.driver?.isStub && <StubBadge t={t} />}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+                      <span>{formatDate(s.startedAt)}</span>
+                      <span>
+                        {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
+                      </span>
+                      <span>{formatDuration(t, s.durationSec)}</span>
+                      <span>Ø {Math.round(s.avgSpeedKmh)}</span>
+                      <span
+                        className={cn(
+                          "font-medium",
+                          s.hasOverspeed ? "text-status-overdue" : "text-foreground",
+                        )}
+                      >
+                        {t("sessions.colMax")} {s.maxSpeedKmh}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-                    <span className="truncate">{driverLabel(s.driver)}</span>
-                    {s.driver?.isStub && <StubBadge t={t} />}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
-                    <span>{formatDate(s.startedAt)}</span>
-                    <span>
-                      {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
-                    </span>
-                    <span>{formatDuration(t, s.durationSec)}</span>
-                    <span>Ø {Math.round(s.avgSpeedKmh)}</span>
-                    <span
-                      className={cn(
-                        "font-medium",
-                        s.hasOverspeed ? "text-status-overdue" : "text-foreground",
-                      )}
-                    >
-                      {t("sessions.colMax")} {s.maxSpeedKmh}
-                    </span>
+
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-border pt-2 text-xs sm:grid-cols-3">
+                    <MetaField label={t("sessions.colManufacturer")} value={dash(s.vehicle?.manufacturer)} />
+                    <MetaField label={t("sessions.colVin")} value={dash(s.vehicle?.vin)} />
+                    <MetaField label={t("sessions.colDevice")} value={dash(s.vehicle?.vuSerial)} />
+                    <MetaField label={t("sessions.colCard")} value={dash(s.driver?.cardNumber)} />
+                    <MetaField label={t("sessions.colSamples")} value={String(s.sampleCount)} />
+                    <MetaField label={t("sessions.colSource")} value={s.sourceName} />
                   </div>
                 </Link>
               </li>
             ))}
           </ul>
 
-          {/* Desktop: dense table */}
+          {/* Desktop: dense, lossless table with two-tier grouped headers
+              (modelled on the SAM "equipment database" layout). Rows navigate to
+              the session detail; horizontal scroll keeps every column present. */}
           <div className="hidden overflow-x-auto rounded-xl border border-border bg-background lg:block">
-            <div
-              className={`${ROW} h-9 min-w-[58rem] border-b border-border bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase`}
-            >
-              <span>{t("sessions.colDate")}</span>
-              <span>{t("sessions.colVehicle")}</span>
-              <span>{t("sessions.colDriver")}</span>
-              <span>{t("sessions.colPeriod")}</span>
-              <span>{t("sessions.colDuration")}</span>
-              <span className="text-right">{t("sessions.colAvg")}</span>
-              <span className="text-right">{t("sessions.colMax")}</span>
-              <span>{t("sessions.colStatus")}</span>
-              <span className="sr-only">{t("sessions.colOpen")}</span>
-            </div>
-
-            <ul className="divide-y divide-border">
-              {filtered.map((s) => (
-                <li key={s.id}>
-                  <Link
-                    href={`/sessions/${s.id}`}
-                    className={`${ROW} group min-h-12 min-w-[58rem] py-2 text-sm transition-colors hover:bg-muted/40`}
-                  >
-                    <span className="tabular-nums">{formatDate(s.startedAt)}</span>
-                    <span className="truncate font-medium">{vehicleLabel(s.vehicle)}</span>
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <span className="truncate">{driverLabel(s.driver)}</span>
-                      {s.driver?.isStub && <StubBadge t={t} />}
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
-                    </span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {formatDuration(t, s.durationSec)}
-                    </span>
-                    <span className="text-right tabular-nums">{Math.round(s.avgSpeedKmh)}</span>
-                    <span
+            <table className="w-full min-w-[76rem] border-collapse text-sm">
+              <thead>
+                {/* Tier 1 — category bands spanning their sub-columns. */}
+                <tr className="bg-muted/60 text-2xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  {bands.map((b, i) => (
+                    <th
+                      key={b.label + i}
+                      colSpan={b.span}
                       className={cn(
-                        "text-right font-medium tabular-nums",
-                        s.hasOverspeed && "text-status-overdue",
+                        "h-7 px-3 text-left font-semibold",
+                        i > 0 && "border-l border-border",
                       )}
                     >
-                      {s.maxSpeedKmh}
-                    </span>
-                    <span className="flex flex-col items-start gap-1">
-                      <StatusCell session={s} t={t} />
-                    </span>
-                    <span className="flex justify-end text-muted-foreground transition-colors group-hover:text-foreground">
-                      <ChevronRight className="size-4" strokeWidth={2} />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+                      {b.label}
+                    </th>
+                  ))}
+                </tr>
+                {/* Tier 2 — individual columns. */}
+                <tr className="bg-muted/40 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
+                  {columns.map((c) => (
+                    <th
+                      key={c.key}
+                      className={cn(
+                        "h-8 border-b border-border px-3 font-medium whitespace-nowrap",
+                        c.align === "right" ? "text-right" : "text-left",
+                        c.group && "border-l border-border",
+                      )}
+                    >
+                      {c.key === "open" ? <span className="sr-only">{c.label}</span> : c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody>
+                {filtered.map((s) => {
+                  const href = `/sessions/${s.id}`;
+                  return (
+                    <tr
+                      key={s.id}
+                      role="link"
+                      tabIndex={0}
+                      aria-label={`${vehicleLabel(s.vehicle)} · ${formatDate(s.startedAt)}`}
+                      onClick={() => router.push(href)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") router.push(href);
+                      }}
+                      className="group cursor-pointer border-t border-border transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
+                    >
+                      {/* Trip */}
+                      <td className="px-3 py-2 whitespace-nowrap tabular-nums">
+                        {formatDate(s.startedAt)}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">
+                        {formatTime(s.startedAt)}–{formatTime(s.endedAt)}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap tabular-nums text-muted-foreground">
+                        {formatDuration(t, s.durationSec)}
+                      </td>
+
+                      {/* Vehicle */}
+                      <td className="border-l border-border px-3 py-2 font-medium">
+                        <span className="block max-w-[10rem] truncate" title={vehicleLabel(s.vehicle)}>
+                          {vehicleLabel(s.vehicle)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-muted-foreground">
+                        <span
+                          className="block max-w-[9rem] truncate"
+                          title={dash(s.vehicle?.manufacturer)}
+                        >
+                          {dash(s.vehicle?.manufacturer)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 tabular-nums text-muted-foreground">
+                        <span className="block max-w-[11rem] truncate" title={dash(s.vehicle?.vin)}>
+                          {dash(s.vehicle?.vin)}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 tabular-nums text-muted-foreground">
+                        <span
+                          className="block max-w-[9rem] truncate"
+                          title={dash(s.vehicle?.vuSerial)}
+                        >
+                          {dash(s.vehicle?.vuSerial)}
+                        </span>
+                      </td>
+
+                      {/* Driver */}
+                      <td className="border-l border-border px-3 py-2">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="max-w-[9rem] truncate" title={driverLabel(s.driver)}>
+                            {driverLabel(s.driver)}
+                          </span>
+                          {s.driver?.isStub && <StubBadge t={t} />}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 tabular-nums text-muted-foreground">
+                        <span
+                          className="block max-w-[10rem] truncate"
+                          title={dash(s.driver?.cardNumber)}
+                        >
+                          {dash(s.driver?.cardNumber)}
+                        </span>
+                      </td>
+
+                      {/* Speed */}
+                      <td className="border-l border-border px-3 py-2 text-right tabular-nums">
+                        {Math.round(s.avgSpeedKmh)}
+                      </td>
+                      <td
+                        className={cn(
+                          "px-3 py-2 text-right font-medium tabular-nums",
+                          s.hasOverspeed && "text-status-overdue",
+                        )}
+                      >
+                        {s.maxSpeedKmh}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">
+                        {s.sampleCount}
+                      </td>
+
+                      {/* Status */}
+                      <td className="border-l border-border px-3 py-2">
+                        <span className="flex flex-col items-start gap-1">
+                          <StatusCell session={s} t={t} />
+                        </span>
+                      </td>
+
+                      {/* Source */}
+                      <td className="border-l border-border px-3 py-2 text-muted-foreground">
+                        <span className="block max-w-[13rem] truncate" title={s.sourceName}>
+                          {s.sourceName}
+                        </span>
+                      </td>
+
+                      {/* Action */}
+                      <td className="border-l border-border px-3 py-2">
+                        <span className="flex justify-end">
+                          <Link
+                            href={href}
+                            onClick={(e) => e.stopPropagation()}
+                            aria-label={t("sessions.colOpen")}
+                            className="text-muted-foreground transition-colors group-hover:text-foreground"
+                          >
+                            <ChevronRight className="size-4" strokeWidth={2} />
+                          </Link>
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </>
       )}

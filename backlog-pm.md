@@ -134,24 +134,40 @@ What's needed:
 
 ## 6. Speed & activity ("Velocity and activities") as a table view
 
-**Status:** Open · **Priority:** Medium
+**Status:** Done · **Priority:** Medium
 
-Reframe the Sessions / Speed & activity screen as a dense table view modelled on
-the Figma "equipment database" design:
-https://www.figma.com/design/xheZRWGN3yzxb9oQ7kdEIC/SAM?node-id=15-6690&m=dev
+Reframed the Sessions / Speed & activity screen as a **dense, lossless table**
+modelled on the Figma "equipment database" design
+(https://www.figma.com/design/xheZRWGN3yzxb9oQ7kdEIC/SAM?node-id=15-6690&m=dev),
+pulled via the Figma MCP.
 
-Key requirement: **no information should be lost.** Every piece of primary and
-secondary information currently available for a session should get its own
-column (e.g. date, vehicle, driver, period, duration, avg speed, max speed,
-overspeed status, sample count, source file, etc.).
+**Shipped** (`app/(app)/sessions/SessionsView.tsx`, `lib/sessions/queries.ts`):
+- **Two-tier grouped column headers** (the design's signature): category bands —
+  **Fahrt / Fahrzeug / Fahrer / Geschwindigkeit / Status / Quelle / Aktion** —
+  over 15 individual sub-columns, with vertical group dividers. Built as a
+  semantic `<table>` (native column alignment; grouped `colSpan` bands) driven by
+  a single column model so the two header tiers and the body never drift.
+- **Lossless:** every stored session scalar gets its own column — date, period,
+  duration, vehicle registration, **manufacturer, VIN, device (VU serial)**,
+  driver, **card number**, Ø / max speed, **sample count**, overspeed + overlap
+  status chips (colored-dot pills), and **source file**. The three bolded groups
+  were previously only on the detail page (or not surfaced at all).
+- `listSessions` / `SessionListItem` extended with `vehicle.vin`,
+  `vehicle.manufacturer`, `driver.cardNumber`, and `sourceName` (all cheap — no
+  speed blob). `SessionDetail` simplified to reuse the enriched base.
+- **Responsive:** desktop gets the dense table (full-width container, horizontal
+  scroll keeps every column present); < lg keeps stacked cards, now enriched with
+  a labelled secondary grid so nothing is lost on mobile either. Rows navigate to
+  the detail (click + keyboard; a real `<Link>` chevron for new-tab/mid-click).
+- **Search broadened** to span every text column (vehicle, driver, manufacturer,
+  VIN, device, card number, source file); existing status/vehicle/date filters
+  and the summary count preserved. Fully translated DE + EN.
+- Verified: `tsc` clean, `lint` clean, `test` 66/66; browser walkthrough in DE +
+  EN, desktop + mobile, no console errors.
 
-What's needed:
-- Pull the Figma node via the Figma MCP and translate the layout faithfully
-  (columns, density, header treatment, status chips).
-- Map each existing session field to a dedicated column; add secondary fields
-  that are currently only shown on the detail page.
-- Keep it responsive and translated (DE/EN); preserve the existing filters and
-  search.
+The speed **chart** and per-run **overspeed breakdown** stay on the detail page —
+they need the decoded 1-Hz blob and are time-series, not tabular columns, so they
+aren't "lost," just not list columns.
 
 ---
 
@@ -409,7 +425,9 @@ What's needed:
 - This is a living document — add new items as they come up and move completed
   ones to a changelog or remove them.
 - Items 1–3 are the substantive product gaps; item 4 is an optional UX variation;
-  items 5–6 are table-view enhancements (item 6 has a Figma reference to follow).
+  items 5–6 are table-view enhancements — item 6 (the dense Sessions table from
+  the Figma "equipment database" design) is now **done**; item 5 (upload history)
+  remains open.
 - Items 7–13 came out of reviewing a competitor tool's screenshots (dashboard,
   driver/vehicle master data, deadline tables) and one of its weekly PDF reports.
   Item 7 (pragmatic scope) and item 8 are now **done** — card expiry is decoded
