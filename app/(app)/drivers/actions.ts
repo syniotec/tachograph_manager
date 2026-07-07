@@ -97,3 +97,67 @@ export async function updateDriver(
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+export interface DriverCreateState {
+  ok?: boolean;
+  error?: string;
+  /** Id of the freshly created driver, so the UI can navigate to its profile. */
+  id?: string;
+}
+
+// Manually create a driver (the "New driver" flow), for drivers not yet seen in
+// any .ddd download. Mirrors updateDriver's validation: the card number is
+// format-checked and collision-guarded (it's the unique identity key), the expiry
+// is pinned to end-of-day. isStub is false — a human authored this record. We
+// require at least a name or a card number so the flow never creates an empty
+// ghost row. A card number introduces new deadline clocks, so we recompute.
+export async function createDriver(
+  _prev: DriverCreateState,
+  formData: FormData,
+): Promise<DriverCreateState> {
+  const firstName = cleanStr(formData.get("firstName"));
+  const lastName = cleanStr(formData.get("lastName"));
+  const cardRaw = cleanStr(formData.get("cardNumber"));
+  const cardNumber = cardRaw ? cardRaw.toUpperCase() : null;
+  const expiryStr = cleanStr(formData.get("cardExpiryDate"));
+
+  if (!firstName && !lastName && !cardNumber) {
+    return { error: "drivers.create.errorEmpty" };
+  }
+
+  if (cardNumber && !CARD_NUMBER_RE.test(cardNumber)) {
+    return { error: "drivers.edit.errorCardFormat" };
+  }
+
+  let cardExpiryDate: Date | null = null;
+  if (expiryStr) {
+    cardExpiryDate = new Date(`${expiryStr}T23:59:59Z`);
+    if (Number.isNaN(cardExpiryDate.getTime())) return { error: "drivers.edit.errorDateInvalid" };
+  }
+
+  // Collision guard: the card number is unique per company.
+  if (cardNumber) {
+    const clash = await prisma.driver.findFirst({
+      where: { companyId: COMPANY_ID, cardNumber },
+      select: { id: true },
+    });
+    if (clash) return { error: "drivers.edit.errorCardTaken" };
+  }
+
+  let created: { id: string };
+  try {
+    created = await prisma.driver.create({
+      data: { companyId: COMPANY_ID, firstName, lastName, cardNumber, cardExpiryDate, isStub: false },
+      select: { id: true },
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return { error: "drivers.edit.errorCardTaken" };
+    }
+    throw e;
+  }
+
+  await recomputeDeadlines(COMPANY_ID);
+  revalidatePath("/", "layout");
+  return { ok: true, id: created.id };
+}

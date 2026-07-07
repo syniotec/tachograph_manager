@@ -108,21 +108,33 @@ function expiryForStatus(status: "OVERDUE" | "WARNING" | "OK", nowMs: number): D
   return new Date(nowMs + rand(CARD_EXPIRY_WARNING_DAYS + 30, 5 * 365) * DAY_MS);
 }
 
-// One byte per second, wobbling around a target with an occasional forced
-// overspeed burst — mirrors the shape parse.ts expects (see lib/ddd/parse.ts).
-// Non-forced sessions are hard-capped comfortably under OVERSPEED_KMH: over a
-// multi-hour episode (thousands of samples) an uncapped random walk drifts to
-// its clamp ceiling often enough to falsely trigger "hasOverspeed" almost
-// every time, which is what a first pass of this generator did.
-function buildSpeedSamples(durationSec: number, avgTarget: number, forceOverspeed: boolean): Uint8Array {
-  const cap = forceOverspeed ? 120 : Math.min(89, avgTarget + 12);
+// One byte per second: a mean-reverting wobble around avgTarget (an
+// Ornstein–Uhlenbeck-style walk — a small random jitter plus a gentle pull back
+// toward the target), with an occasional forced overspeed burst. Mirrors the
+// shape parse.ts expects (see lib/ddd/parse.ts).
+//
+// A previous version clamped a plain (driftless) random walk at `avgTarget + 12`.
+// Over a multi-hour episode the walk drifted to that ceiling and *sat* there,
+// which both falsely inflated "hasOverspeed" and drew a flat-topped line — most
+// visibly a hard shelf at 50 km/h for slow targets (avgTarget ≈ 38 → cap 50).
+// Mean reversion keeps the trace centred on avgTarget instead of pinning against
+// a ceiling, so non-forced sessions stay clear of OVERSPEED_KMH with no visible
+// clip; overspeed is introduced only by the explicit forced burst.
+export function buildSpeedSamples(
+  durationSec: number,
+  avgTarget: number,
+  forceOverspeed: boolean,
+): Uint8Array {
+  // A safety ceiling only. With mean reversion it is approached rarely enough to
+  // leave no flat shelf; non-forced stays just under the limit so it never trips.
+  const ceil = forceOverspeed ? 130 : OVERSPEED_KMH - 2;
   const samples = new Uint8Array(durationSec);
   let v = avgTarget;
   for (let i = 0; i < durationSec; i++) {
-    v += rand(-3, 3);
+    v += rand(-3, 3) + (avgTarget - v) * 0.08;
     if (v < 0) v = 0;
-    if (v > cap) v = cap;
-    samples[i] = v;
+    if (v > ceil) v = ceil;
+    samples[i] = Math.round(v);
   }
   if (forceOverspeed) {
     const start = rand(0, Math.max(0, durationSec - 45));
@@ -132,7 +144,7 @@ function buildSpeedSamples(durationSec: number, avgTarget: number, forceOverspee
   }
   return samples;
 }
-function summarizeSamples(samples: Uint8Array): { max: number; avg: number; hasOverspeed: boolean } {
+export function summarizeSamples(samples: Uint8Array): { max: number; avg: number; hasOverspeed: boolean } {
   let max = 0;
   let sum = 0;
   let hasOverspeed = false;

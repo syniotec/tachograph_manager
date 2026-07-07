@@ -33,7 +33,7 @@ export function InfoTooltip({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side={side} align={align} sideOffset={6} className="z-50">
-          <Popover.Popup className="max-w-xs origin-[var(--transform-origin)] rounded-lg border border-border bg-popover px-3 py-2 text-xs leading-relaxed text-popover-foreground shadow-lg outline-none">
+          <Popover.Popup className="max-w-sm origin-[var(--transform-origin)] rounded-lg border border-border bg-popover px-3 py-2 text-xs leading-relaxed whitespace-pre-line text-popover-foreground shadow-lg outline-none">
             {text}
           </Popover.Popup>
         </Popover.Positioner>

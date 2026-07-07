@@ -8,6 +8,7 @@ import { getSessionCompanyId } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { vehicleLabel } from "@/lib/sessions/labels";
 import { listVehicles } from "@/lib/vehicles/queries";
+import { CreateVehicleDialog } from "./CreateVehicleDialog";
 
 const ROW =
   "grid grid-cols-[7rem_minmax(8rem,1fr)_11rem_8rem_5rem] items-center gap-3 px-3";
@@ -21,6 +22,12 @@ export default async function VehiclesPage() {
     <>
       <AppHeader title={t("nav.vehicles")} tooltip={t("vehicles.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {t("vehicles.count", { count: vehicles.length })}
+          </p>
+          <CreateVehicleDialog />
+        </div>
         {vehicles.length === 0 ? (
           <EmptyState
             icon={Truck}

@@ -9,6 +9,7 @@ import { listDrivers } from "@/lib/drivers/queries";
 import { formatDate } from "@/lib/format";
 import type { Translate } from "@/lib/i18n/config";
 import { driverLabel } from "@/lib/sessions/labels";
+import { CreateDriverDialog } from "./CreateDriverDialog";
 
 const ROW =
   "grid grid-cols-[minmax(8rem,1fr)_11rem_5rem_8rem] items-center gap-3 px-3";
@@ -33,6 +34,12 @@ export default async function DriversPage() {
     <>
       <AppHeader title={t("nav.drivers")} tooltip={t("drivers.tooltip")} />
       <main className="min-h-0 flex-1 overflow-auto bg-muted/30 p-4 md:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {t("drivers.count", { count: drivers.length })}
+          </p>
+          <CreateDriverDialog />
+        </div>
         {drivers.length === 0 ? (
           <EmptyState
             icon={Users}

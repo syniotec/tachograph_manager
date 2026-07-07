@@ -140,7 +140,7 @@
     }
   },
   "dashboard": {
-    "tooltip": "Overview of deadlines, violations and the most recently imported trips.",
+    "tooltip": "Landing page: summarises the company's compliance status. The KPI tiles (overdue / due-soon / incomplete deadlines, trips with overspeed) are aggregated server-side from the deadline and violation tables; below them sit the charts and the most recently imported trips. Goal: show at a glance what needs action.",
     "metricOverdue": "Overdue",
     "metricDueSoon": "Due soon",
     "metricIncomplete": "Incomplete",
@@ -162,7 +162,7 @@
     "dueOn": "due {date}",
     "charts": {
       "compliance": "Deadline compliance",
-      "complianceTooltip": "Share of all statutory deadlines by status: met, due soon, overdue, or incomplete (missing base data).",
+      "complianceTooltip": "Donut over all of the company's statutory deadlines, grouped by status (met, due soon, overdue, incomplete = base data missing). Source: the computed DeadlineTracker rows. Goal: expose the ratio of under-control vs. at-risk deadlines.",
       "fulfilled": "Met",
       "dueSoon": "Due soon",
       "incomplete": "Incomplete",
@@ -170,18 +170,18 @@
       "deadlines": "Deadlines",
       "complianceTotal": "Deadline compliance: {total} deadlines total",
       "tripsPerWeekday": "Trips per weekday",
-      "tripsPerWeekdayTooltip": "Recorded trips grouped by day of the week, across all imported data.",
+      "tripsPerWeekdayTooltip": "Bars per weekday (Mon–Sun) of the number of recorded trips, aggregated across all imported data. Source: DrivingSession rows bucketed by the start timestamp's weekday. Goal: reveal utilisation patterns across the week.",
       "avgPerDay": "Avg {avg} / day",
       "tripsValue": "{count} trips",
       "weekdays": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
       "nextCardDeadline": "Next card deadline",
-      "nextCardDeadlineTooltip": "The soonest upcoming driver-card download deadline across the whole fleet.",
+      "nextCardDeadlineTooltip": "Shows the soonest open driver-card download deadline across the whole fleet (the 28-day read-out obligation). Source: the earliest DeadlineTracker row of type DRIVER_CARD_DOWNLOAD. Goal: never miss the most urgent card download.",
       "noCardDeadline": "No upcoming driver-card deadline.",
       "deadlinesStartHint": "Deadlines start once a driver card has been imported."
     }
   },
   "deadlines": {
-    "tooltip": "Statutory deadlines: driver-card and mass-storage downloads plus the §57b inspection.",
+    "tooltip": "The company's central deadline list across three types: driver-card download (28 days), mass-storage download (90 days) and the §57b inspection. Each row is computed from the file's last activity timestamp or a manual date; filterable via the All / Drivers / Vehicles toggle. Goal: monitor every statutory date in one place.",
     "emptyTitle": "No deadlines yet",
     "emptyDescription": "Deadlines are created automatically once tachograph files have been imported. Upload a download to get started.",
     "uploadFile": "Upload file",
@@ -210,7 +210,7 @@
     "colActions": "Actions",
     "record57bDate": "Record §57b date",
     "toggle57bEditor": "Toggle §57b editor",
-    "statusTooltip": "OK · Due soon · Overdue · Incomplete (missing base data).",
+    "statusTooltip": "Per-deadline traffic light: OK (within interval), Due soon (inside the warning lead time), Overdue (date passed) or Incomplete (base date missing, e.g. no §57b date recorded). Derived on each recompute from nextDueAt vs. today.",
     "footnote": "Deadlines are computed from the tachograph files and manual entries (e.g. §57b). The clock starts from each file's last activity timestamp.",
     "form": {
       "title": "Record §57b inspection · {subject}",
@@ -220,7 +220,7 @@
       "interval": "every {months} months ({years, plural, one {# year} other {# years}})",
       "intervalMonths": "every {months} months",
       "nextDue": "Next deadline:",
-      "tooltip": "The §57b inspection is the recurring vehicle examination under §57b StVZO.",
+      "tooltip": "The §57b inspection is the recurring vehicle examination under §57b StVZO. The date is entered manually (it isn't in the .ddd); from it the deadline engine computes the next due inspection at the configured interval. Goal: track the inspection duty that has no .ddd basis.",
       "errorVehicleMissing": "Vehicle is missing.",
       "errorDateMissing": "Please choose a date.",
       "errorDateInvalid": "Invalid date.",
@@ -228,8 +228,8 @@
     }
   },
   "sessions": {
-    "tooltip": "Individual trips with speed and activity history; overspeed segments are marked red.",
-    "overspeedTooltip": "A trip is flagged as overspeed when the recorded speed exceeds the permitted limit; affected values are highlighted in red.",
+    "tooltip": "A dense, lossless table of every imported trip: per trip the date, period, vehicle and driver master data, avg/max speed, sample count, status and source file. Source: DrivingSession plus its linked vehicle/driver/file rows (the 1-Hz speed blob is deliberately not loaded for the list). Goal: make every stored trip scalar searchable and filterable column by column.",
+    "overspeedTooltip": "Per-trip status column: 'Overspeed' as soon as any 1-Hz sample in the trip exceeded the stored limit, otherwise 'OK'; the Max column is accented red on overspeed. Computed at ingest from the decoded speed blob. Goal: spot flagged trips instantly.",
     "emptyTitle": "No trips recorded yet",
     "emptyDescription": "Trips appear here once a tachograph download has been imported. Upload a file to get started.",
     "uploadFile": "Upload file",
@@ -278,7 +278,7 @@
     "groupSource": "Source",
     "groupAction": "Action",
     "detail": {
-      "tooltip": "A single trip: summary, the full speed history, and any overspeed segments.",
+      "tooltip": "Detail view of a single trip: a KPI summary, the full 1-Hz speed history as a zoomable chart, and the breakdown of continuous overspeed runs. Source: getSessionDetail, which additionally loads the decoded speed blob here. Goal: reconstruct a trip second by second.",
       "backToAll": "All trips",
       "duplicateBanner": "This file was flagged as a possible duplicate — an overlapping period was already imported.",
       "hasOverspeed": "Overspeed",
@@ -294,16 +294,16 @@
       "statSamples": "Samples",
       "samplesValue": "{count} s",
       "speedChart": "Speed history",
-      "speedChartTooltip": "Recorded speed over the trip (1 sample/second). The dashed line marks the limit; seconds above it are drawn in red. Drag the handles below to zoom in.",
+      "speedChartTooltip": "Line chart of the recorded speed over the trip, 1 sample/second from the decoded .ddd blob. The dashed line marks the limit; seconds above it are drawn in red. Use the handles below to zoom into a time window. Goal: read overspeed in its temporal context.",
       "speedChartNote": "1 sample/second · source: {source}",
       "overspeedHeading": "Overspeeds",
-      "overspeedTooltip": "Each row is a continuous run where the recorded speed stayed above the limit, with its time, duration and peak.",
+      "overspeedTooltip": "Table of a trip's continuous overspeed runs: each row is a stretch where speed stayed uninterrupted above the limit, with its start time, duration and peak. Aggregated from the 1-Hz history. Goal: collapse many per-second samples into a few meaningful events.",
       "runDuration": "Duration {duration}",
       "runOverLimit": "+{delta} over limit"
     }
   },
   "upload": {
-    "tooltip": "Import tachograph downloads (.ddd) — trips, vehicles and deadlines are derived automatically.",
+    "tooltip": "Ingestion page for tachograph downloads (.ddd). Uploaded files are parsed; trips, vehicles, drivers and deadlines are derived and persisted from them. The deadline clock starts from the file content (last activity timestamp), never from the upload time. Goal: the app's single data entry point — everything else is derived.",
     "dropTitle": "Tachograph files (.ddd)",
     "dropActive": "Release to upload",
     "dropIdle": "Drag files here or <browse>browse</browse>",
@@ -312,7 +312,7 @@
     "processing": "Processing",
     "processingActive": "Processing…",
     "result": "Result",
-    "duplicateTooltip": "Identical downloads are skipped; files with an overlapping time range are flagged as a possible duplicate but still imported.",
+    "duplicateTooltip": "Duplicate protection at ingest: content-identical downloads are skipped; files with an overlapping time range are flagged as a possible duplicate but still imported (the operator decides). Based on the denormalised vuSerial/cardNumber and the coverage range. Goal: avoid double-counting without dropping real data.",
     "submitIdle": "Upload",
     "submitMany": "Upload {count} files",
     "submitBusy": "Processing…",
@@ -330,7 +330,7 @@
     }
   },
   "vehicles": {
-    "tooltip": "Vehicles from the imported mass-storage downloads, including §57b status.",
+    "tooltip": "Vehicle register derived from the imported mass-storage downloads (one vehicle per VU serial). Columns: registration, manufacturer, VU serial, §57b status and trip count; a row links to the vehicle profile. Goal: manage the fleet as the tachograph data sees it.",
     "emptyTitle": "No vehicles yet",
     "emptyDescription": "Vehicles appear here once a mass-storage download has been imported.",
     "uploadFile": "Upload file",
@@ -340,9 +340,10 @@
     "col57b": "§57b inspection",
     "colTrips": "Trips",
     "tripCount": "{count, plural, one {# trip} other {# trips}}",
+    "count": "{count, plural, one {# vehicle} other {# vehicles}}",
     "calibrationPrefix": "§57b:",
     "detail": {
-      "tooltip": "Vehicle profile: master data, §57b and download deadlines, recent trips and mass-storage downloads.",
+      "tooltip": "Vehicle profile: master data (registration, VIN, manufacturer, VU serial — inline-editable), its deadlines (§57b and mass-storage download), recent trips and the imported mass-storage downloads. The VU serial is the key that links downloads and deadlines. Goal: everything about one vehicle in one place.",
       "backToAll": "All vehicles",
       "noManufacturer": "Manufacturer unknown",
       "operator": "Operator",
@@ -373,10 +374,18 @@
       "errorNotFound": "Vehicle not found.",
       "errorSerialFormat": "Invalid VU serial (format: D + U/W + 14 digits).",
       "errorSerialTaken": "That VU serial is already assigned to another vehicle."
+    },
+    "create": {
+      "button": "New vehicle",
+      "title": "Add vehicle",
+      "description": "Create a vehicle manually. Provide at least a registration or a VU serial; you can complete the rest on the profile afterwards.",
+      "submit": "Create",
+      "created": "Vehicle created.",
+      "errorEmpty": "Please provide at least a registration or a VU serial."
     }
   },
   "drivers": {
-    "tooltip": "Drivers from the imported driver cards, with card number and activity.",
+    "tooltip": "Driver register derived from the imported driver cards (one driver per card number). Columns: driver, card number, trip count, last activity; unlinked auto-created rows carry a 'stub' marker. A row links to the driver profile. Goal: manage drivers as the card downloads deliver them.",
     "emptyTitle": "No drivers yet",
     "emptyDescription": "Drivers appear here once a driver card has been imported.",
     "uploadFile": "Upload file",
@@ -388,8 +397,9 @@
     "colLastActivity": "Last activity",
     "noCard": "No card",
     "tripCount": "{count, plural, one {# trip} other {# trips}}",
+    "count": "{count, plural, one {# driver} other {# drivers}}",
     "detail": {
-      "tooltip": "Driver profile: master data, statutory deadlines, recent trips and imported card downloads.",
+      "tooltip": "Driver profile: master data (name, card number, card expiry — inline-editable), the statutory deadlines (card download and card expiry), recent trips and the imported driver-card downloads. The card number is the key that links downloads and deadlines. Goal: everything about one driver in one place.",
       "backToAll": "All drivers",
       "statCardNumber": "Card number",
       "statCardExpiry": "Card expiry",
@@ -416,10 +426,18 @@
       "errorCardFormat": "Invalid card number (format: 2 letters + 14 digits).",
       "errorCardTaken": "That card number is already assigned to another driver.",
       "errorDateInvalid": "Invalid date."
+    },
+    "create": {
+      "button": "New driver",
+      "title": "Add driver",
+      "description": "Create a driver manually. Provide at least a name or a card number; you can complete the rest on the profile afterwards.",
+      "submit": "Create",
+      "created": "Driver created.",
+      "errorEmpty": "Please provide at least a name or a card number."
     }
   },
   "violations": {
-    "tooltip": "Breaches of EU Regulation 561 derived from the trips, categorised by severity. Approximation method — see the note on the page.",
+    "tooltip": "Breaches of EU Regulation 561 derived from the trips, categorised by severity, with a guide-value fine and the liable party. A rule engine checks four articles (daily/weekly driving time, driving break, daily rest) over a normalised interval timeline. Note: an approximation from speed episodes — see the methodology note on the page. Goal: make compliance risk visible and quantifiable.",
     "methodologyBanner": "Approximation: violations are derived from speed episodes (driving = episode, rest = gap) — detailed activity records (driving/rest/work) are not decoded yet. Fines follow Germany's federal Bußgeldkatalog as a guide value.",
     "emptyTitle": "No violations recorded",
     "emptyDescription": "Detected breaches of EU Regulation 561 will appear here.",
@@ -442,23 +460,23 @@
     "colFine": "Fine",
     "colSeverity": "Severity",
     "codePrefix": "EU 561 · {code}",
-    "severityTooltip": "EU 561 breaches are graded into four levels: minor (MI), serious (SI), very serious (VSI) and most serious (MSI).",
+    "severityTooltip": "Severity per violation under EU Regulation 2016/403: minor (MI), serious (SI), very serious (VSI) and most serious (MSI). The level follows the magnitude of the breach (real threshold bands, not random). Goal: prioritise violations by importance.",
     "charts": {
       "overTime": "Violations over time",
-      "overTimeTooltip": "Weekly violations over the last 12 weeks, stacked by severity.",
+      "overTimeTooltip": "Stacked bars of weekly violations over the last 12 weeks, each week split by severity. Source: Violation rows bucketed by the ISO week of the violation time. Goal: spot the trend and outliers over time.",
       "perWeekAvg": "avg {avg}/week",
       "weekTooltip": "Week of {date} · {count} violations",
       "bySeverity": "Distribution by severity",
       "severityTotal": "{total} violations in total",
       "violationsLabel": "Violations",
       "byType": "By violation type",
-      "byTypeTooltip": "Violations grouped by EU 561 category (daily driving, break, daily rest, weekly driving), stacked by severity.",
+      "byTypeTooltip": "Violations grouped by EU 561 category (daily driving, driving break, daily rest, weekly driving), each bar stacked by severity. The category is a stable key, distinct from the article code. Goal: see which duty is breached most often.",
       "byDriver": "By driver",
-      "byDriverTooltip": "The eight drivers with the most violations; each bar is stacked by severity.",
+      "byDriverTooltip": "The eight drivers with the most violations, each bar stacked by severity (length relative to the highest). Aggregated from Violation rows per driver. Goal: see where coaching or intervention pays off most.",
       "byVehicle": "By vehicle",
-      "byVehicleTooltip": "The eight vehicles with the most violations. Aggregate daily/weekly breaches with no single vehicle are excluded.",
+      "byVehicleTooltip": "The eight vehicles with the most violations, each bar stacked by severity. Aggregate daily/weekly breaches not tied to a single vehicle are excluded. Goal: surface vehicle-related patterns.",
       "byParty": "Fines by liability",
-      "byPartyTooltip": "Total guide-value fines per liable party (driver / operator).",
+      "byPartyTooltip": "Sum of guide-value fines per liable party (driver vs. operator). Attribution follows a simplified but defensible line: driving-time overruns → operator (keeper's responsibility), break/rest → driver. Goal: split the financial responsibility visibly.",
       "noneYet": "No violations recorded yet.",
       "footnote": "Top 8 · bars stacked by severity, length relative to the highest."
     },
@@ -487,7 +505,7 @@
     }
   },
   "settings": {
-    "tooltip": "Company and account details, language and data management.",
+    "tooltip": "Settings: company and account details (read-only in test access), language switch and data management. Goal: base configuration and the reset lever for demos in one place.",
     "title": "Settings",
     "company": "Company",
     "companyName": "Name",
@@ -501,7 +519,7 @@
     "dataResetTitle": "Reset imported data",
     "dataResetDescription": "Deletes all imported trips, vehicles, drivers, deadlines and the violations computed from them for this company. The company and your sign-in are kept — ideal for resetting the app fresh for a demo.",
     "dataResetButton": "Reset data",
-    "dataResetTooltip": "Removes all data generated from uploads, including computed violations, so you can present from a clean slate.",
+    "dataResetTooltip": "Deletes all data generated from uploads for this company (trips, vehicles, drivers, deadlines and computed violations) — the company and sign-in remain. Resets the app to an empty state for the next demo; cannot be undone. Goal: demonstrate from a reproducibly clean slate.",
     "dataResetConfirmTitle": "Delete all imported data?",
     "dataResetConfirmBody": "This removes all trips, vehicles, drivers, deadlines and computed violations. It cannot be undone.",
     "dataResetConfirm": "Delete permanently",

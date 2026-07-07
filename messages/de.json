@@ -140,7 +140,7 @@
     }
   },
   "dashboard": {
-    "tooltip": "Überblick über Fristen, Verstöße und die zuletzt eingelesenen Fahrten.",
+    "tooltip": "Startseite: fasst den Compliance-Status des Unternehmens zusammen. Die Kennzahlen (überfällige / bald fällige / unvollständige Fristen, Fahrten mit Überschreitung) werden serverseitig aus den Fristen- und Verstoßtabellen aggregiert; darunter Diagramme und die zuletzt eingelesenen Fahrten. Ziel: auf einen Blick zeigen, was Handlung erfordert.",
     "metricOverdue": "Überfällig",
     "metricDueSoon": "Bald fällig",
     "metricIncomplete": "Unvollständig",
@@ -162,7 +162,7 @@
     "dueOn": "fällig {date}",
     "charts": {
       "compliance": "Fristen-Erfüllung",
-      "complianceTooltip": "Anteil aller gesetzlichen Fristen nach Status: erfüllt, bald fällig, überfällig oder unvollständig (fehlende Basisdaten).",
+      "complianceTooltip": "Donut über alle gesetzlichen Fristen des Unternehmens, gruppiert nach Status (erfüllt, bald fällig, überfällig, unvollständig = Basisdaten fehlen). Datenquelle: die berechneten DeadlineTracker-Zeilen. Ziel: das Verhältnis von im Griff befindlichen zu gefährdeten Fristen sichtbar machen.",
       "fulfilled": "Erfüllt",
       "dueSoon": "Bald fällig",
       "incomplete": "Unvollständig",
@@ -170,18 +170,18 @@
       "deadlines": "Fristen",
       "complianceTotal": "Fristen-Erfüllung: {total} Fristen insgesamt",
       "tripsPerWeekday": "Fahrten je Wochentag",
-      "tripsPerWeekdayTooltip": "Erfasste Fahrten nach Wochentag, über alle eingelesenen Daten.",
+      "tripsPerWeekdayTooltip": "Balken je Wochentag (Mo–So) über die Anzahl erfasster Fahrten, aggregiert über alle eingelesenen Daten. Datenquelle: die DrivingSession-Zeilen nach Wochentag des Startzeitpunkts. Ziel: Auslastungsmuster über die Woche erkennen.",
       "avgPerDay": "Ø {avg} / Tag",
       "tripsValue": "{count} Fahrten",
       "weekdays": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
       "nextCardDeadline": "Nächste Kartenfrist",
-      "nextCardDeadlineTooltip": "Die nächste anstehende Frist für einen Fahrerkarten-Download über die gesamte Flotte.",
+      "nextCardDeadlineTooltip": "Zeigt die zeitlich nächste offene Fahrerkarten-Download-Frist der gesamten Flotte (die 28-Tage-Auslesepflicht). Datenquelle: die früheste DeadlineTracker-Zeile vom Typ DRIVER_CARD_DOWNLOAD. Ziel: den dringendsten Kartendownload nicht verpassen.",
       "noCardDeadline": "Keine anstehende Fahrerkarten-Frist.",
       "deadlinesStartHint": "Fristen starten, sobald eine Fahrerkarte eingelesen wurde."
     }
   },
   "deadlines": {
-    "tooltip": "Gesetzliche Fristen: Fahrerkarte- und Massenspeicher-Download sowie §57b-Prüfung.",
+    "tooltip": "Zentrale Fristenliste des Unternehmens über drei Typen: Fahrerkarten-Download (28 Tage), Massenspeicher-Download (90 Tage) und §57b-Prüfung. Jede Zeile wird aus dem letzten Aktivitätszeitpunkt der Datei bzw. einem manuellen Datum berechnet; über die Umschalter „Alle / Fahrer / Fahrzeuge“ filterbar. Ziel: alle gesetzlichen Termine an einem Ort überwachen.",
     "emptyTitle": "Noch keine Fristen",
     "emptyDescription": "Fristen entstehen automatisch, sobald Tachograph-Dateien eingelesen wurden. Laden Sie einen Download hoch, um zu beginnen.",
     "uploadFile": "Datei hochladen",
@@ -210,7 +210,7 @@
     "colActions": "Aktionen",
     "record57bDate": "§57b-Datum erfassen",
     "toggle57bEditor": "§57b-Editor umschalten",
-    "statusTooltip": "OK · Bald fällig · Überfällig · Unvollständig (fehlende Basisdaten).",
+    "statusTooltip": "Statusampel je Frist: OK (im Intervall), Bald fällig (innerhalb des Warnvorlaufs), Überfällig (Termin überschritten) oder Unvollständig (Basisdatum fehlt, z. B. kein §57b-Datum erfasst). Wird bei jedem Recompute aus nextDueAt gegen heute abgeleitet.",
     "footnote": "Fristen werden aus den Tachograph-Dateien und manuellen Angaben (z. B. §57b) berechnet. Der Beginn richtet sich nach dem letzten Aktivitätszeitpunkt der jeweiligen Datei.",
     "form": {
       "title": "§57b-Prüfung erfassen · {subject}",
@@ -220,7 +220,7 @@
       "interval": "alle {months} Monate ({years, plural, one {# Jahr} other {# Jahre}})",
       "intervalMonths": "alle {months} Monate",
       "nextDue": "Nächste Frist:",
-      "tooltip": "Die §57b-Prüfung ist die wiederkehrende Fahrzeuguntersuchung nach §57b StVZO.",
+      "tooltip": "Die §57b-Prüfung ist die wiederkehrende Fahrzeuguntersuchung nach §57b StVZO. Das Datum wird manuell erfasst (es steckt nicht in der .ddd); daraus berechnet der Fristen-Engine die nächste fällige Prüfung im konfigurierten Intervall. Ziel: die Untersuchungspflicht ohne .ddd-Basis nachhalten.",
       "errorVehicleMissing": "Fahrzeug fehlt.",
       "errorDateMissing": "Bitte ein Datum wählen.",
       "errorDateInvalid": "Ungültiges Datum.",
@@ -228,8 +228,8 @@
     }
   },
   "sessions": {
-    "tooltip": "Einzelne Fahrten mit Geschwindigkeits- und Aktivitätsverlauf; Überschreitungen sind rot markiert.",
-    "overspeedTooltip": "Eine Fahrt wird als Überschreitung markiert, wenn die aufgezeichnete Geschwindigkeit den zulässigen Grenzwert übersteigt; betroffene Werte sind rot hervorgehoben.",
+    "tooltip": "Verlustfreie, dichte Tabelle aller eingelesenen Fahrten: je Fahrt Datum, Zeitraum, Fahrzeug- und Fahrer-Stammdaten, Ø-/Max-Geschwindigkeit, Messwertanzahl, Status und Quelldatei. Datenquelle: DrivingSession samt verknüpfter Fahrzeug-/Fahrer-/Datei-Zeilen (der 1-Hz-Geschwindigkeitsblob wird für die Liste bewusst nicht geladen). Ziel: jede gespeicherte Fahrt-Kennzahl spaltenweise durchsuch- und filterbar machen.",
+    "overspeedTooltip": "Statusspalte je Fahrt: „Überschreitung“, sobald irgendein 1-Hz-Messwert der Fahrt über dem hinterlegten Limit lag, sonst „OK“; die Max-Spalte wird bei Überschreitung rot akzentuiert. Beim Ingest aus dem dekodierten Geschwindigkeitsblob berechnet. Ziel: auffällige Fahrten sofort erkennen.",
     "emptyTitle": "Noch keine Fahrten erfasst",
     "emptyDescription": "Fahrten erscheinen hier, sobald ein Tachograph-Download eingelesen wurde. Laden Sie eine Datei hoch, um zu beginnen.",
     "uploadFile": "Datei hochladen",
@@ -278,7 +278,7 @@
     "groupSource": "Quelle",
     "groupAction": "Aktion",
     "detail": {
-      "tooltip": "Eine einzelne Fahrt: Zusammenfassung, vollständiger Geschwindigkeitsverlauf und etwaige Überschreitungen.",
+      "tooltip": "Detailansicht einer einzelnen Fahrt: Kennzahlen-Zusammenfassung, der vollständige Geschwindigkeitsverlauf (1 Hz) als zoombares Diagramm und die Aufschlüsselung zusammenhängender Überschreitungs-Abschnitte. Datenquelle: getSessionDetail, das hier zusätzlich den dekodierten Geschwindigkeitsblob lädt. Ziel: eine Fahrt sekundengenau nachvollziehen.",
       "backToAll": "Alle Fahrten",
       "duplicateBanner": "Diese Datei wurde als mögliches Duplikat markiert — ein überlappender Zeitraum wurde bereits importiert.",
       "hasOverspeed": "Überschreitung",
@@ -294,16 +294,16 @@
       "statSamples": "Messwerte",
       "samplesValue": "{count} s",
       "speedChart": "Geschwindigkeitsverlauf",
-      "speedChartTooltip": "Aufgezeichnete Geschwindigkeit über die Fahrt (1 Messwert/Sekunde). Die gestrichelte Linie markiert das Limit; Sekunden darüber sind rot gezeichnet. Ziehen Sie die Griffe unten, um hineinzuzoomen.",
+      "speedChartTooltip": "Liniendiagramm der aufgezeichneten Geschwindigkeit über die Fahrt, 1 Messwert/Sekunde aus dem dekodierten .ddd-Blob. Die gestrichelte Linie markiert das Limit; Sekunden darüber sind rot gezeichnet. Über die Griffe unten lässt sich in einen Zeitausschnitt zoomen. Ziel: Überschreitungen im zeitlichen Kontext lesen.",
       "speedChartNote": "1 Messwert/Sekunde · Quelle: {source}",
       "overspeedHeading": "Überschreitungen",
-      "overspeedTooltip": "Jede Zeile ist ein zusammenhängender Abschnitt, in dem die aufgezeichnete Geschwindigkeit über dem Limit lag – mit Zeit, Dauer und Spitzenwert.",
+      "overspeedTooltip": "Tabelle der zusammenhängenden Überschreitungs-Abschnitte einer Fahrt: je Zeile ein Lauf, in dem die Geschwindigkeit ununterbrochen über dem Limit lag – mit Startzeit, Dauer und Spitzenwert. Aus dem 1-Hz-Verlauf zusammengefasst. Ziel: aus vielen Sekundenwerten wenige aussagekräftige Ereignisse machen.",
       "runDuration": "Dauer {duration}",
       "runOverLimit": "+{delta} über Limit"
     }
   },
   "upload": {
-    "tooltip": "Tachograph-Downloads (.ddd) einlesen — Fahrten, Fahrzeuge und Fristen werden automatisch abgeleitet.",
+    "tooltip": "Einlese-Seite für Tachograph-Downloads (.ddd). Hochgeladene Dateien werden geparst; daraus werden Fahrten, Fahrzeuge, Fahrer und Fristen abgeleitet und gespeichert. Der Fristen-Clock startet aus dem Dateiinhalt (letzter Aktivitätszeitpunkt), nie aus dem Upload-Zeitpunkt. Ziel: der einzige Dateneingang der App — alles Weitere ist abgeleitet.",
     "dropTitle": "Tachograph-Dateien (.ddd)",
     "dropActive": "Zum Hochladen loslassen",
     "dropIdle": "Dateien hierher ziehen oder <browse>durchsuchen</browse>",
@@ -312,7 +312,7 @@
     "processing": "Verarbeitung",
     "processingActive": "Wird verarbeitet…",
     "result": "Ergebnis",
-    "duplicateTooltip": "Identische Downloads werden übersprungen; Dateien mit überlappendem Zeitraum werden als mögliches Duplikat markiert, aber dennoch importiert.",
+    "duplicateTooltip": "Duplikatschutz beim Ingest: inhaltsidentische Downloads werden übersprungen; Dateien mit überlappendem Zeitraum werden als mögliches Duplikat markiert, aber dennoch importiert (der Bediener entscheidet). Grundlage sind die denormalisierten vuSerial/cardNumber und der Abdeckungszeitraum. Ziel: Doppelzählungen vermeiden, ohne echte Daten zu verlieren.",
     "submitIdle": "Hochladen",
     "submitMany": "{count} Dateien hochladen",
     "submitBusy": "Wird verarbeitet…",
@@ -330,7 +330,7 @@
     }
   },
   "vehicles": {
-    "tooltip": "Fahrzeuge aus den eingelesenen Massenspeicher-Downloads inkl. §57b-Status.",
+    "tooltip": "Fahrzeugregister, abgeleitet aus den eingelesenen Massenspeicher-Downloads (je VU-Seriennummer ein Fahrzeug). Spalten: Kennzeichen, Hersteller, VU-Seriennummer, §57b-Status und Fahrtenzahl; eine Zeile führt ins Fahrzeugprofil. Ziel: den Fuhrpark so verwalten, wie ihn die Tachograph-Daten sehen.",
     "emptyTitle": "Noch keine Fahrzeuge",
     "emptyDescription": "Fahrzeuge erscheinen hier, sobald ein Massenspeicher-Download eingelesen wurde.",
     "uploadFile": "Datei hochladen",
@@ -340,9 +340,10 @@
     "col57b": "§57b-Prüfung",
     "colTrips": "Fahrten",
     "tripCount": "{count, plural, one {# Fahrt} other {# Fahrten}}",
+    "count": "{count, plural, one {# Fahrzeug} other {# Fahrzeuge}}",
     "calibrationPrefix": "§57b:",
     "detail": {
-      "tooltip": "Fahrzeugprofil: Stammdaten, §57b- und Download-Fristen, letzte Fahrten und Massenspeicher-Downloads.",
+      "tooltip": "Fahrzeugprofil: Stammdaten (Kennzeichen, FIN, Hersteller, VU-Seriennummer — inline editierbar), die zugehörigen Fristen (§57b und Massenspeicher-Download), letzte Fahrten und die eingelesenen Massenspeicher-Downloads. Die VU-Seriennummer ist der Schlüssel, der Downloads und Fristen verknüpft. Ziel: alles zu einem Fahrzeug an einem Ort.",
       "backToAll": "Alle Fahrzeuge",
       "noManufacturer": "Hersteller unbekannt",
       "operator": "Betreiber",
@@ -373,10 +374,18 @@
       "errorNotFound": "Fahrzeug nicht gefunden.",
       "errorSerialFormat": "Ungültige VU-Seriennummer (Format: D + U/W + 14 Ziffern).",
       "errorSerialTaken": "Diese VU-Seriennummer ist bereits einem anderen Fahrzeug zugeordnet."
+    },
+    "create": {
+      "button": "Neues Fahrzeug",
+      "title": "Fahrzeug anlegen",
+      "description": "Legt ein Fahrzeug manuell an. Mindestens Kennzeichen oder VU-Seriennummer angeben; weitere Angaben lassen sich anschließend im Profil ergänzen.",
+      "submit": "Anlegen",
+      "created": "Fahrzeug angelegt.",
+      "errorEmpty": "Bitte mindestens ein Kennzeichen oder eine VU-Seriennummer angeben."
     }
   },
   "drivers": {
-    "tooltip": "Fahrer aus den eingelesenen Fahrerkarten mit Kartennummer und Aktivität.",
+    "tooltip": "Fahrerregister, abgeleitet aus den eingelesenen Fahrerkarten (je Kartennummer ein Fahrer). Spalten: Fahrer, Kartennummer, Fahrtenzahl, letzte Aktivität; unverknüpfte Auto-Anlagen tragen ein „Stub“-Kennzeichen. Eine Zeile führt ins Fahrerprofil. Ziel: Fahrer so verwalten, wie sie die Karten-Downloads liefern.",
     "emptyTitle": "Noch keine Fahrer",
     "emptyDescription": "Fahrer erscheinen hier, sobald eine Fahrerkarte eingelesen wurde.",
     "uploadFile": "Datei hochladen",
@@ -388,8 +397,9 @@
     "colLastActivity": "Letzte Aktivität",
     "noCard": "Keine Karte",
     "tripCount": "{count, plural, one {# Fahrt} other {# Fahrten}}",
+    "count": "{count, plural, one {# Fahrer} other {# Fahrer}}",
     "detail": {
-      "tooltip": "Fahrerprofil: Stammdaten, gesetzliche Fristen, letzte Fahrten und eingelesene Kartendownloads.",
+      "tooltip": "Fahrerprofil: Stammdaten (Name, Kartennummer, Kartenablauf — inline editierbar), die gesetzlichen Fristen (Karten-Download und Kartenablauf), letzte Fahrten und die eingelesenen Fahrerkarten-Downloads. Die Kartennummer ist der Schlüssel, der Downloads und Fristen verknüpft. Ziel: alles zu einem Fahrer an einem Ort.",
       "backToAll": "Alle Fahrer",
       "statCardNumber": "Kartennummer",
       "statCardExpiry": "Ablauf Fahrerkarte",
@@ -416,10 +426,18 @@
       "errorCardFormat": "Ungültige Kartennummer (Format: 2 Buchstaben + 14 Ziffern).",
       "errorCardTaken": "Diese Kartennummer ist bereits einem anderen Fahrer zugeordnet.",
       "errorDateInvalid": "Ungültiges Datum."
+    },
+    "create": {
+      "button": "Neuer Fahrer",
+      "title": "Fahrer anlegen",
+      "description": "Legt einen Fahrer manuell an. Mindestens Name oder Kartennummer angeben; weitere Angaben lassen sich anschließend im Profil ergänzen.",
+      "submit": "Anlegen",
+      "created": "Fahrer angelegt.",
+      "errorEmpty": "Bitte mindestens einen Namen oder eine Kartennummer angeben."
     }
   },
   "violations": {
-    "tooltip": "Aus den Fahrten abgeleitete Verstöße gegen die EU-Verordnung 561, nach Schwere kategorisiert. Näherungsverfahren – siehe Hinweis auf der Seite.",
+    "tooltip": "Aus den Fahrten abgeleitete Verstöße gegen die EU-Verordnung 561, nach Schwere kategorisiert, mit Richtwert-Bußgeld und haftender Partei. Ein Regel-Engine prüft vier Artikel (tägliche/wöchentliche Lenkzeit, Lenkzeitunterbrechung, tägliche Ruhezeit) über eine normalisierte Intervall-Zeitachse. Achtung: Näherungsverfahren aus Geschwindigkeitsepisoden — siehe Methodenhinweis auf der Seite. Ziel: Compliance-Risiken sichtbar und bezifferbar machen.",
     "methodologyBanner": "Näherung: Verstöße werden aus Geschwindigkeitsepisoden abgeleitet (Fahrt = Episode, Ruhe = Lücke) – detaillierte Aktivitätsdaten (Lenken/Ruhe/Arbeit) werden noch nicht dekodiert. Bußgelder folgen dem bundeseinheitlichen Bußgeldkatalog als Richtwert.",
     "emptyTitle": "Keine Verstöße erfasst",
     "emptyDescription": "Hier erscheinen erkannte Verstöße gegen die EU-Verordnung 561.",
@@ -442,23 +460,23 @@
     "colFine": "Bußgeld",
     "colSeverity": "Schwere",
     "codePrefix": "EU 561 · {code}",
-    "severityTooltip": "EU-561-Verstöße werden in vier Stufen eingeordnet: geringfügig (MI), schwerwiegend (SI), sehr schwerwiegend (VSI) und schwerst (MSI).",
+    "severityTooltip": "Schweregrad je Verstoß nach EU-Verordnung 2016/403: geringfügig (MI), schwerwiegend (SI), sehr schwerwiegend (VSI) und schwerst (MSI). Die Stufe ergibt sich aus dem Ausmaß der Überschreitung (echte Grenzwertbänder, nicht zufällig). Ziel: Verstöße nach Bedeutung priorisieren.",
     "charts": {
       "overTime": "Verstöße im Zeitverlauf",
-      "overTimeTooltip": "Wöchentliche Verstöße der letzten 12 Wochen, nach Schwere gestapelt.",
+      "overTimeTooltip": "Gestapelte Balken der wöchentlichen Verstöße über die letzten 12 Wochen, je Woche nach Schwere aufgeteilt. Datenquelle: Violation-Zeilen nach ISO-Woche des Verstoßzeitpunkts. Ziel: Trend und Ausreißer über die Zeit erkennen.",
       "perWeekAvg": "Ø {avg} / Woche",
       "weekTooltip": "Woche ab {date} · {count} Verstöße",
       "bySeverity": "Verteilung nach Schwere",
       "severityTotal": "{total} Verstöße insgesamt",
       "violationsLabel": "Verstöße",
       "byType": "Nach Verstoßart",
-      "byTypeTooltip": "Verstöße nach EU-561-Kategorie (tägliche Lenkzeit, Lenkzeitunterbrechung, tägliche Ruhezeit, wöchentliche Lenkzeit), nach Schwere gestapelt.",
+      "byTypeTooltip": "Verstöße gruppiert nach EU-561-Kategorie (tägliche Lenkzeit, Lenkzeitunterbrechung, tägliche Ruhezeit, wöchentliche Lenkzeit), je Balken nach Schwere gestapelt. Die Kategorie ist ein stabiler Schlüssel, getrennt vom Artikel-Code. Ziel: erkennen, welche Pflicht am häufigsten verletzt wird.",
       "byDriver": "Nach Fahrer",
-      "byDriverTooltip": "Die acht Fahrer mit den meisten Verstößen; jeder Balken ist nach Schwere gestapelt.",
+      "byDriverTooltip": "Die acht Fahrer mit den meisten Verstößen, je Balken nach Schwere gestapelt (Länge relativ zum Höchstwert). Aus den Violation-Zeilen je Fahrer aggregiert. Ziel: erkennen, wo Schulung oder Nachsteuerung am meisten bringt.",
       "byVehicle": "Nach Fahrzeug",
-      "byVehicleTooltip": "Die acht Fahrzeuge mit den meisten Verstößen. Aggregierte Tages-/Wochenverstöße ohne einzelnes Fahrzeug sind ausgenommen.",
+      "byVehicleTooltip": "Die acht Fahrzeuge mit den meisten Verstößen, je Balken nach Schwere gestapelt. Aggregierte Tages-/Wochenverstöße ohne Bezug zu einem einzelnen Fahrzeug sind ausgenommen. Ziel: fahrzeugbezogene Auffälligkeiten erkennen.",
       "byParty": "Bußgelder nach Haftung",
-      "byPartyTooltip": "Summe der Richtwert-Bußgelder je haftender Partei (Fahrer / Unternehmer).",
+      "byPartyTooltip": "Summe der Richtwert-Bußgelder je haftender Partei (Fahrer vs. Unternehmer). Die Zuordnung folgt einer vereinfachten, aber begründeten Linie: Lenkzeit-Überschreitungen → Unternehmer (Halterverantwortung), Unterbrechung/Ruhezeit → Fahrer. Ziel: die finanzielle Verantwortung sichtbar aufteilen.",
       "noneYet": "Noch keine Verstöße erfasst.",
       "footnote": "Top 8 · Balken nach Schwere gestapelt, Länge relativ zum Höchstwert."
     },
@@ -487,7 +505,7 @@
     }
   },
   "settings": {
-    "tooltip": "Unternehmens- und Kontodaten, Sprache und Datenverwaltung.",
+    "tooltip": "Einstellungen: Unternehmens- und Kontodaten (im Testzugang schreibgeschützt), Sprachumschaltung und Datenverwaltung. Ziel: Stammkonfiguration und der Reset-Hebel für Vorführungen an einem Ort.",
     "title": "Einstellungen",
     "company": "Unternehmen",
     "companyName": "Name",
@@ -501,7 +519,7 @@
     "dataResetTitle": "Eingelesene Daten zurücksetzen",
     "dataResetDescription": "Löscht alle eingelesenen Fahrten, Fahrzeuge, Fahrer, Fristen und die daraus berechneten Verstöße dieses Unternehmens. Unternehmen und Anmeldung bleiben erhalten — ideal, um die App für eine Vorführung frisch aufzusetzen.",
     "dataResetButton": "Daten zurücksetzen",
-    "dataResetTooltip": "Entfernt alle aus Uploads erzeugten Daten samt berechneter Verstöße, damit Sie mit einem leeren Stand vorführen können.",
+    "dataResetTooltip": "Löscht alle aus Uploads erzeugten Daten dieses Unternehmens (Fahrten, Fahrzeuge, Fahrer, Fristen und berechnete Verstöße) — Unternehmen und Anmeldung bleiben erhalten. Setzt die App auf einen leeren Stand für die nächste Vorführung zurück; nicht rückgängig zu machen. Ziel: reproduzierbar frisch demonstrieren.",
     "dataResetConfirmTitle": "Alle eingelesenen Daten löschen?",
     "dataResetConfirmBody": "Diese Aktion entfernt alle Fahrten, Fahrzeuge, Fahrer, Fristen und berechneten Verstöße. Das lässt sich nicht rückgängig machen.",
     "dataResetConfirm": "Endgültig löschen",
