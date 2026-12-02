@@ -11,6 +11,33 @@ at their placeholder values the auth guard goes inert and the app renders as an
 `ADMIN` of the pilot tenant — which is what makes local and Docker runs work
 without any Supabase project.
 
+## Pages
+
+| Route | What it's for |
+| --- | --- |
+| `/dashboard` | Fleet overview widgets — upcoming deadlines, by-entity and read-out summaries |
+| `/upload` | Upload a `.ddd` file and trigger ingest |
+| `/sessions` | Dense grouped table of driving sessions (per driver/vehicle), with speed/activity detail |
+| `/drivers`, `/vehicles` | List + detail profiles; inline-editable master data; manual "New driver/vehicle" create flow |
+| `/violations` | EU 561 violations derived by the rule engine — fines, liable party, category |
+| `/deadlines` | Recurring legal deadlines (driver-card download, vehicle mass-storage download, §57b calibration) |
+| `/settings` | Locale switcher, tenant info |
+
+Every page/chart carries a developer-facing `InfoTooltip` explaining what the
+view shows, how the data/computation works, and why it exists — read those
+first when getting oriented.
+
+## Architecture at a glance
+
+- `app/(app)/*` — routes (Next.js App Router), one folder per page above; `app/(auth)/login` is the Supabase login screen.
+- `lib/*` — domain logic, one folder per bounded concern (`ddd` = tachograph file parsing, `violations/engine` = the EU 561 rule engine, `deadlines`, `dashboard`, `sessions`, `drivers`, `vehicles`, `ingest`, `auth`, `notifications`, `store`).
+- `components/domain` — shared domain widgets (status chips, empty states, tooltips); `components/charts` — recharts wrappers; `components/shell` — app frame (header, nav, locale switcher); `components/ui` — shadcn/Base UI primitives.
+- `prisma/` — schema, migrations, and the seed/ingest/violation-computation scripts listed below.
+- `messages/{de,en}.json` — the full i18n catalog (next-intl); German is the default locale.
+- Auth is Supabase-based but **inert with placeholder env vars** — the app then renders as the pilot tenant's `ADMIN`, which is what makes local/Docker dev work without a real Supabase project.
+
+For deeper context on the most recent work session, see [HANDOVER.md](HANDOVER.md); the working backlog lives in [backlog-pm.md](backlog-pm.md).
+
 ## Tech stack
 
 - **Next.js 16** (App Router) + **React 19**, TypeScript (strict)
